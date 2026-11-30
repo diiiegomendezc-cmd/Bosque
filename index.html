@@ -297,8 +297,11 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
 .btn,.chip,.tab,.iconbtn,.play,.xbtn,.gbtn,.linkbtn,.agcheck,.zen-ctl button,.zen-x{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .btn:active,.iconbtn:active,.play:active,.chip:active,.xbtn:active{transform:scale(.96)}
 
-/* Altura real de la pantalla en el iPhone (ver fitStandalone en main.js) */
-.app,.zen,.gate,.sheetwrap,.modal{top:0;bottom:auto;height:var(--app-h,100%)}
+/* iPhone con la ventana más corta que la pantalla (ver fitStandalone en main.js): sin margen inferior de zona segura */
+.short-view .tabs{padding-bottom:6px}
+.short-view .zen-ctl{padding-bottom:18px}
+.short-view .drawer{padding-bottom:24px}
+.short-view .toast{bottom:84px}
 
 </style>
 </head>

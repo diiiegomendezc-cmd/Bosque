@@ -10,12 +10,12 @@ import * as gg from './google.js';
 import FIREBASE_CONFIG from './firebase-config.js';
 
 const $ = (id) => document.getElementById(id);
-/* iPhone con la app en la pantalla de inicio: a veces la ventana mide menos que la pantalla y deja un
-   hueco negro abajo (la barra de pestañas queda alta). Si pasa, la app se estira a la altura real de la pantalla. */
+/* iPhone con la app en la pantalla de inicio: en algunas versiones de iOS la ventana de la app termina antes del
+   borde inferior (el sistema reserva esa franja). Si pasa, no hace falta el margen de la zona segura de abajo. */
 function fitStandalone(){
-  const sa = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; if (!sa || !window.screen) return;
-  const portrait = matchMedia('(orientation: portrait)').matches, H = portrait ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width);
-  const gap = H - innerHeight; document.documentElement.style.setProperty('--app-h', gap > 8 && gap < 140 ? H + 'px' : '100%'); }
+  const sa = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; let short = false;
+  if (sa && window.screen) { const portrait = matchMedia('(orientation: portrait)').matches, H = portrait ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width); const gap = H - innerHeight; short = gap > 8 && gap < 140; }
+  document.documentElement.classList.toggle('short-view', short); }
 fitStandalone(); addEventListener('resize', fitStandalone); addEventListener('orientationchange', () => setTimeout(fitStandalone, 350));
 const small = matchMedia('(max-width: 700px)').matches;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
