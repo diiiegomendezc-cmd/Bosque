@@ -10,6 +10,15 @@ import * as gg from './google.js';
 import FIREBASE_CONFIG from './firebase-config.js';
 
 const $ = (id) => document.getElementById(id);
+/* ---------- Si algo falla, que se vea (y se pueda enviar una foto) en vez de que los botones dejen de responder ---------- */
+const APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || 'dev';
+const ERRS = [];
+function reportErr(msg){ msg = String(msg || 'Error').slice(0, 220); if (/ResizeObserver|Script error\.?$/.test(msg)) return;
+  ERRS.push(new Date().toLocaleTimeString('es') + ' · ' + msg); if (ERRS.length > 6) ERRS.shift();
+  let bar = document.getElementById('errbar'); if (!bar) { bar = document.createElement('button'); bar.id = 'errbar'; bar.type = 'button'; bar.addEventListener('click', () => location.reload()); document.body.appendChild(bar); }
+  bar.textContent = 'Algo falló en la app. Toca aquí para recargar. (' + msg.slice(0, 90) + ')'; bar.hidden = false; renderDiag(); }
+addEventListener('error', (e) => reportErr((e.message || 'Error') + (e.filename ? ' @' + String(e.filename).split('/').pop().split('?')[0] + ':' + e.lineno : '')));
+addEventListener('unhandledrejection', (e) => { const r = e.reason; reportErr('Promesa: ' + ((r && (r.code || r.message)) || r)); });
 /* iPhone con la app en la pantalla de inicio: en algunas versiones de iOS la ventana de la app termina antes del
    borde inferior (el sistema reserva esa franja). Si pasa, no hace falta el margen de la zona segura de abajo. */
 function fitStandalone(){
@@ -532,8 +541,12 @@ const VIEWS = ['hoy','foco','bosque','areas','cuentas'];
 function route(){ const name = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'hoy';
   VIEWS.forEach(n => { $('v-' + n).hidden = n !== name; }); document.querySelectorAll('.tab').forEach(t => { t.toggleAttribute('aria-current', false); if (t.dataset.view === name) t.setAttribute('aria-current', 'page'); });
   if (name === 'bosque') { if (forestDirty) rebuild3D(); resize(); clock.getDelta(); renderer.setAnimationLoop(frame); } else renderer.setAnimationLoop(null);
-  if (name === 'areas') renderAreas(); if (name === 'foco') { mainSvg = ''; renderFocus(); } if (name === 'hoy') gLoad(false); }
+  if (name === 'cuentas') renderDiag(); if (name === 'areas') renderAreas(); if (name === 'foco') { mainSvg = ''; renderFocus(); } if (name === 'hoy') gLoad(false); }
 addEventListener('hashchange', route);
+/* Las pestañas cambian de vista al tocarlas aunque el cambio de dirección falle */
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', (e) => { e.preventDefault(); const v = t.dataset.view;
+  if (location.hash !== '#' + v) { try { history.pushState(null, '', '#' + v); } catch (err) { location.hash = '#' + v; } } route(); }));
+addEventListener('popstate', route);
 function toast(msg){ const el = $('toast'); el.textContent = msg; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 4200); }
 
 /* ================= Hoy ================= */
@@ -957,6 +970,8 @@ function renderGoogle(){
         row.append(ck, g, b); tr.push(row); }); }
     tl.replaceChildren(...tr); }
 }
+$('reloadBtn').addEventListener('click', () => { saveTimer(); location.reload(); });
+$('diagBox').addEventListener('toggle', renderDiag);
 $('gConnBtn').addEventListener('click', () => { if (G.on) { gg.disconnect(); G.on = false; G.events = G.tasks = null; G.calErr = G.taskErr = null; savePrefs(); renderGoogle(); } else gConnect(); });
 $('agRefresh').addEventListener('click', () => gLoad(true));
 
@@ -964,6 +979,18 @@ $('agRefresh').addEventListener('click', () => gLoad(true));
 function afterRestore(){ const had = restoreTimer(); if (!had) resetFocus(); booted = true; saveTimer();
   const seen = +(store.get('bp-seen', 0)) || 0, away = seen ? (Date.now() - seen)/1000 : 0;
   if (had && F.strict && F.running && F.phase === 'work' && away > GRACE) { location.hash = '#foco'; guard('away', away); } }
+
+/* ================= Diagnóstico (Cuentas) ================= */
+function safeAreas(){ const p = document.createElement('div'); p.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+  document.body.appendChild(p); const c = getComputedStyle(p), r = [c.paddingTop, c.paddingBottom].map(v => Math.round(parseFloat(v) || 0)); p.remove(); return r; }
+function renderDiag(){ const el = $('diagText'); if (!el) return; const [st, sb] = safeAreas(), vv = window.visualViewport;
+  const sa = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const lines = [`Versión: ${APP_VERSION}`, `Pantalla: ${screen.width}×${screen.height} · Ventana: ${innerWidth}×${innerHeight}${vv ? ` · Visible: ${Math.round(vv.width)}×${Math.round(vv.height)} (+${Math.round(vv.offsetTop)})` : ''}`,
+    `Zona segura: arriba ${st} · abajo ${sb} · App de inicio: ${sa ? 'sí' : 'no'} · Ajuste barra: ${document.documentElement.classList.contains('short-view') ? 'sí' : 'no'}`,
+    `Barra: ${Math.round($('v-hoy').closest('.app').querySelector('.tabs').getBoundingClientRect().bottom)} · Actualizador: ${navigator.serviceWorker && navigator.serviceWorker.controller ? 'activo' : 'no'}`,
+    ERRS.length ? 'Errores:\n' + ERRS.join('\n') : 'Errores: ninguno'];
+  el.textContent = lines.join('\n'); }
+addEventListener('resize', renderDiag);
 
 /* ================= Entrada con Google ================= */
 const gate = $('gate');
@@ -1002,4 +1029,9 @@ else {
   let entered = false;
   cloud.onUser((user) => { if (user && !entered) { entered = true; enterAs(user); } else if (!user) { if (entered) location.reload(); else showGate('', false); } });
 }
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => { reg.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); }); }).catch(() => {});
+  /* Cuando se instala una versión nueva, recarga una vez para no mezclar versiones (el pomodoro se conserva) */
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || sessionStorage.getItem('bp-reloaded') === APP_VERSION) return; try { sessionStorage.setItem('bp-reloaded', APP_VERSION); } catch (e) {} saveTimer(); location.reload(); });
+}

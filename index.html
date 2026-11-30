@@ -7,6 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#000000">
+<meta name="app-version" content="3d43a3ab59">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="fonts/fonts.css?v=3d43a3ab59">
 <style>
 html,body{margin:0;padding:0;background:#000}
 body{font:14px 'Inter',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
@@ -303,6 +304,9 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
 .short-view .drawer{padding-bottom:24px}
 .short-view .toast{bottom:84px}
 
+#errbar{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:100;background:#7a1d1d;color:#fff;border:1px solid #ff8a80;border-radius:14px;padding:12px 14px;font:600 13px/1.4 var(--body);text-align:left;cursor:pointer}
+.diag{margin:0 16px 12px;padding:12px;background:#000;border:1px solid var(--line);border-radius:10px;color:var(--muted);font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+
 </style>
 </head>
 <body>
@@ -442,6 +446,12 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
             <ol><li>Abre <b>outlook.office.com</b> → <b>Configuración</b> (rueda) → <b>Calendario</b> → <b>Calendarios compartidos</b> → <b>Publicar un calendario</b>.</li><li>Elige tu calendario, permiso <b>Puede ver cuándo estoy ocupado</b> o <b>Puede ver títulos y ubicaciones</b>, y toca <b>Publicar</b>. Copia el enlace <b>ICS</b>.</li><li>En <b>calendar.google.com</b> → <b>Otros calendarios</b> → <b>+</b> → <b>Desde URL</b>, pégalo y agrégalo.</li></ol>
             <p class="t2">Si no aparece la opción de publicar, tu empresa la tiene bloqueada. Revisa antes que la política de tu empresa permita copiar el calendario del trabajo a una cuenta personal.</p></details>
         </div>
+        <h2>Ayuda</h2>
+        <div class="card list">
+          <details class="row hint" id="diagBox"><summary><span class="bar" style="background:#555"></span><span class="grow"><span class="t1">Diagnóstico</span><span class="t2">Si algo no funciona, abre esto y mándame una foto</span></span></summary>
+            <pre class="diag" id="diagText"></pre>
+            <div class="actions" style="justify-content:flex-start;margin:0 16px 14px"><button class="btn smallbtn" type="button" id="reloadBtn">Recargar la app</button></div></details>
+        </div>
       </div>
     </section>
   </main>
@@ -474,6 +484,6 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
     <p class="gmsg" id="gMsg" role="status"></p>
   </div>
 </div>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=3d43a3ab59"></script>
 </body>
 </html>

@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 
 await build({ entryPoints: ['src/main.js'], bundle: true, format: 'esm', minify: true, target: 'es2020', outfile: 'app.js', legalComments: 'external', logLevel: 'warning' });
 
+const APPV = createHash('sha256').update(readFileSync('app.js')).update(readFileSync('src/app.css')).update(readFileSync('src/markup.html')).digest('hex').slice(0, 10);
 const css = readFileSync('src/app.css', 'utf8'), markup = readFileSync('src/markup.html', 'utf8');
 const CSP = [
   "default-src 'self'",
@@ -25,6 +26,7 @@ const html = `<!doctype html>
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#000000">
+<meta name="app-version" content="${APPV}">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -33,7 +35,7 @@ const html = `<!doctype html>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="fonts/fonts.css?v=${APPV}">
 <style>
 html,body{margin:0;padding:0;background:#000}
 body{font:14px 'Inter',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
@@ -42,14 +44,14 @@ ${css}
 </head>
 <body>
 ${markup}
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=${APPV}"></script>
 </body>
 </html>
 `;
 writeFileSync('index.html', html);
 
-const files = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'fonts/fonts.css', ...readFileSync('fonts/fonts.css', 'utf8').match(/[a-z0-9-]+\.woff2/g).map(f => 'fonts/' + f), 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
-const version = createHash('sha256').update(html + readFileSync('app.js')).digest('hex').slice(0, 12);
+const files = ['./', 'index.html', 'app.js?v=' + APPV, 'manifest.webmanifest', 'fonts/fonts.css?v=' + APPV, ...readFileSync('fonts/fonts.css', 'utf8').match(/[a-z0-9-]+\.woff2/g).map(f => 'fonts/' + f), 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const version = APPV;
 writeFileSync('sw.js', `/* Service worker: guarda la app en el dispositivo para abrirla sin conexión. Tus datos no pasan por aquí. */
 const CACHE = 'bosque-${version}';
 const FILES = ${JSON.stringify(files)};
@@ -57,7 +59,8 @@ self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then((r) => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, cp)); } return r; }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('index.html'))));
+  /* Siempre pide la versión más reciente al servidor (sin la caché del navegador); sin conexión usa la copia guardada */
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((r) => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, cp)); } return r; }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('index.html'))));
 });
 `);
 console.log('build ok · version', version);
