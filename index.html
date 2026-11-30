@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="3d43a3ab59">
+<meta name="app-version" content="e4aa37af24">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="fonts/fonts.css?v=3d43a3ab59">
+<link rel="stylesheet" href="fonts/fonts.css?v=e4aa37af24">
 <style>
 html,body{margin:0;padding:0;background:#000}
 body{font:14px 'Inter',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
@@ -362,6 +362,7 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
           <section><h3>Qué vas a hacer</h3>
             <div class="pair"><label class="field">Proyecto<select id="fProject"></select></label><label class="field">Tarea (nombre del árbol)<input id="fTask" type="text" value="" placeholder="¿En qué vas a trabajar?" maxlength="80"></label></div></section>
           <section><h3>Tiempos</h3><div class="card" id="fSettings"></div></section>
+          <section><h3>Avisos</h3><div class="card list"><div class="row"><div class="grow"><p class="t1">Al terminar cada bloque</p><p class="t2" id="nState"></p></div><button class="btn primary smallbtn" type="button" id="nBtn" hidden>Activar</button></div></div></section>
           <section class="ckset"><h3>Reloj</h3>
             <div class="faces" id="ckFaces" role="group" aria-label="Tipo de reloj"></div>
             <div class="opts">
@@ -462,6 +463,18 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
     <div class="zen-stage" id="zenStage"><div class="zen-face" id="zenFace" role="timer" aria-live="off"></div><p class="zen-meta" id="zenMeta"></p></div>
     <div class="zen-ctl"><button type="button" id="zPause">Pausar</button><button type="button" id="zEnd">Terminar árbol</button><button type="button" id="zExit">Salir</button></div>
   </div>
+  <div class="modal" id="phaseDlg" hidden role="dialog" aria-modal="true" aria-labelledby="pTitle">
+    <div class="sheet">
+      <svg width="64" height="70" viewBox="0 0 46 52" aria-hidden="true"><polygon points="23 3 43 14.5 43 37.5 23 49 3 37.5 3 14.5" fill="#3b2a1d" stroke="#EBC872" stroke-width="2.5"/><circle cx="23" cy="21" r="9.5" fill="#4f8a3c"/><rect x="21.6" y="27" width="2.8" height="12" rx="1" fill="#6b4a32"/></svg>
+      <h2 id="pTitle"></h2>
+      <p id="pText"></p>
+      <div class="gacts">
+        <button class="btn primary" type="button" id="pMain"></button>
+        <button class="btn" type="button" id="pAlt"></button>
+        <button class="linkbtn" type="button" id="pLater">Ahora no</button>
+      </div>
+    </div>
+  </div>
   <div class="modal" id="guard" hidden role="dialog" aria-modal="true" aria-labelledby="gTitle">
     <div class="sheet">
       <svg width="64" height="70" viewBox="0 0 64 70" aria-hidden="true"><polygon points="32 3 60 19 60 51 32 67 4 51 4 19" fill="#4a3324" stroke="#8a7f70" stroke-width="3"/><path d="M32 52V30M32 38l-9-8M32 34l8-9M23 30l-3-6M40 25l4-5M32 30l-2-8" stroke="#b7aa98" stroke-width="3" stroke-linecap="round" fill="none"/></svg>
@@ -484,6 +497,6 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
     <p class="gmsg" id="gMsg" role="status"></p>
   </div>
 </div>
-<script type="module" src="app.js?v=3d43a3ab59"></script>
+<script type="module" src="app.js?v=e4aa37af24"></script>
 </body>
 </html>

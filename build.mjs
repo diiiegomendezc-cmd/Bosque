@@ -57,6 +57,12 @@ const CACHE = 'bosque-${version}';
 const FILES = ${JSON.stringify(files)};
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+/* Al tocar una notificación, abre la app en Foco */
+self.addEventListener('notificationclick', (e) => { e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => { const c = cs[0]; if (c) { c.focus(); return; } return self.clients.openWindow('./#foco'); })); });
+/* Notificaciones enviadas desde el servidor (para avisar con el teléfono bloqueado) */
+self.addEventListener('push', (e) => { let d = {}; try { d = e.data ? e.data.json() : {}; } catch (err) {}
+  e.waitUntil(self.registration.showNotification(d.title || 'Bosque', { body: d.body || 'Terminó tu bloque. Toca para elegir qué sigue.', tag: 'bosque-fase', renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', vibrate: [300, 150, 300, 150, 300] })); });
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   /* Siempre pide la versión más reciente al servidor (sin la caché del navegador); sin conexión usa la copia guardada */

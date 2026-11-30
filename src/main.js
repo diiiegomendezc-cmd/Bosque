@@ -589,7 +589,7 @@ const inProgress = () => F.phase === 'work' && (F.running || F.remaining < workT
 function resetFocus(){ F.phase = 'work'; F.done = 0; F.remaining = workTotal(); F.running = false; F.endsAt = 0; F.pid = $('fProject').value; saveTimer(); renderFocus(); }
 const TIMER_KEY = () => 'bp-timer:' + (sync.uid || 'guest');
 function saveTimer(){ if (!booted) return; store.set(TIMER_KEY(), { phase: F.phase, done: F.done, remaining: F.remaining, running: F.running, endsAt: F.endsAt, pid: F.pid, task: $('fTask').value, work: F.work, rest: F.rest, cycles: F.cycles }); }
-function toggleRun(){ if (F.running) { F.remaining = Math.max(0, (F.endsAt - Date.now())/1000); F.running = false; } else { F.running = true; F.endsAt = Date.now() + F.remaining*1000; }
+function toggleRun(){ if (!F.running) { unlockAudio(); askNotify(); } if (F.running) { F.remaining = Math.max(0, (F.endsAt - Date.now())/1000); F.running = false; } else { F.running = true; F.endsAt = Date.now() + F.remaining*1000; }
   saveTimer(); renderFocus(); }
 /* Recupera un pomodoro que estaba en marcha al cerrar o recargar la app. Devuelve true si había uno. */
 function restoreTimer(){ const t = store.get(TIMER_KEY(), null); if (!t || typeof t !== 'object' || t.work !== F.work || t.rest !== F.rest || t.cycles !== F.cycles) return false;
@@ -610,11 +610,47 @@ function plantFromFocus(kind){
   toast(kind === 'dead' ? `El árbol «${name}» se secó. Queda en ${p.name} como recordatorio.` : kind === 'young' ? `Árbol joven «${name}» en ${p.name} (${Math.round(pr*100)} % del objetivo).` : `Nuevo árbol «${name}» en ${p.name}.`);
   location.hash = '#bosque'; if (t && t.cell) setTimeout(() => flyTo(t.cell.x, t.cell.z, 22), 80);
 }
-function finishPhase(at){ const t0 = at || Date.now();
-  if (F.phase === 'work') { F.done++; if (F.done >= F.cycles) { plantFromFocus('full'); return; } F.phase = 'rest'; F.remaining = F.rest*60; }
+/* Al terminar un bloque el reloj se detiene, avisa (sonido, vibración, notificación) y pregunta qué sigue */
+function finishPhase(at, quiet){
+  if (F.phase === 'work') { F.done++;
+    if (F.done >= F.cycles) { if (!quiet) alertEnd('Nació un árbol', `Completaste ${F.cycles} bloques de ${F.work} min. Toca para verlo.`); plantFromFocus('full'); return; }
+    F.phase = 'rest'; F.remaining = F.rest*60; }
   else { F.phase = 'work'; F.remaining = workTotal(); }
-  if (F.running) { F.endsAt = t0 + F.remaining*1000; F.remaining = (F.endsAt - Date.now())/1000; }
-  saveTimer(); renderFocus(); }
+  F.running = false; F.endsAt = 0; saveTimer(); renderFocus();
+  if (quiet) return; const workEnded = F.phase === 'rest';
+  alertEnd(workEnded ? `¡${F.work} minutos completados!` : 'Se acabó el descanso', workEnded ? `¿Tomas el descanso de ${F.rest} min o sigues? Toca para elegir.` : `¿Empiezas el siguiente bloque de ${F.work} min?`);
+  showPhase(workEnded ? 'work' : 'rest'); }
+
+/* ---------- Avisos: sonido, vibración y notificación del sistema ---------- */
+let audioCtx = null;
+function unlockAudio(){ try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {} }
+function chime(){ if (!audioCtx) return; try { const t = audioCtx.currentTime;
+  [[784, 0], [1047, .2], [1319, .4], [1047, .9], [1319, 1.1], [1568, 1.3]].forEach(([f, d]) => { const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(.0001, t + d); g.gain.exponentialRampToValueAtTime(.4, t + d + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d + .6); o.connect(g); g.connect(audioCtx.destination); o.start(t + d); o.stop(t + d + .65); }); } catch (e) {} }
+const notifSupported = () => 'Notification' in window && 'serviceWorker' in navigator;
+async function notifySys(title, body){ try { if (!notifSupported() || Notification.permission !== 'granted') return;
+  const reg = await navigator.serviceWorker.getRegistration();
+  const opts = { body, tag: 'bosque-fase', renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', vibrate: [300, 150, 300, 150, 300], data: { url: './#foco' } };
+  if (reg) await reg.showNotification(title, opts); else new Notification(title, opts); } catch (e) {} }
+function alertEnd(title, body){ chime(); try { if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]); } catch (e) {} if (document.hidden || zenOpen) notifySys(title, body); }
+function renderNotifState(){ const el = $('nState'), b = $('nBtn'); if (!el) return;
+  const sa = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  if (!notifSupported()) { el.textContent = /iPhone|iPad/.test(navigator.userAgent) && !sa ? 'Abre la app desde el icono de tu pantalla de inicio para poder activar las notificaciones.' : 'Este navegador no permite notificaciones.'; b.hidden = true; return; }
+  const p = Notification.permission; b.hidden = p !== 'default';
+  el.textContent = p === 'granted' ? 'Activadas: suena y te avisa al terminar cada bloque.' : p === 'denied' ? 'Bloqueadas. Actívalas en Ajustes del teléfono → Notificaciones → Bosque.' : 'Suena al terminar cada bloque. Activa las notificaciones para que también te avise el sistema.'; }
+function askNotify(){ try { if (notifSupported() && Notification.permission === 'default') Notification.requestPermission().then(renderNotifState).catch(() => {}); } catch (e) {} }
+
+/* ---------- Pregunta al terminar: descanso o seguir ---------- */
+let phaseKind = null;
+function showPhase(kind){ phaseKind = kind;
+  if (kind === 'work') { $('pTitle').textContent = `¡${F.work} minutos completados!`; $('pText').textContent = `Bloque ${F.done} de ${F.cycles} listo. ¿Tomas el descanso de ${F.rest} min o sigues con el siguiente bloque?`; $('pMain').textContent = `Tomar descanso (${F.rest} min)`; $('pAlt').textContent = 'Saltar descanso y seguir'; }
+  else { $('pTitle').textContent = 'Se acabó el descanso'; $('pText').textContent = `¿Empiezas el bloque ${F.done + 1} de ${F.cycles} (${F.work} min)?`; $('pMain').textContent = `Empezar ${F.work} min`; $('pAlt').textContent = `${F.rest} min más de descanso`; }
+  $('phaseDlg').hidden = false; $('pMain').focus(); }
+function closePhase(){ $('phaseDlg').hidden = true; phaseKind = null; }
+function startPhase(ph){ F.phase = ph; F.remaining = (ph === 'work' ? F.work : F.rest)*60; F.running = true; F.endsAt = Date.now() + F.remaining*1000; saveTimer(); renderFocus(); }
+$('pMain').addEventListener('click', () => { const k = phaseKind; closePhase(); unlockAudio(); startPhase(k === 'work' ? 'rest' : 'work'); });
+$('pAlt').addEventListener('click', () => { const k = phaseKind; closePhase(); unlockAudio(); startPhase(k === 'work' ? 'work' : 'rest'); });
+$('pLater').addEventListener('click', closePhase);
 const PLAY_SVG = '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
 const PAUSE_SVG = '<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg>';
 let mainSvg = '';
@@ -632,7 +668,7 @@ function renderFocus(){
   document.querySelectorAll('#fSettings .step').forEach(r => { r.querySelector('output').textContent = F[r.dataset.key] + r.dataset.unit; });
   $('fTotal').textContent = `1 árbol = ${F.cycles} × (${F.work} + ${F.rest} min) = ${tl}`; renderZen(); }
 $('fStart').addEventListener('click', () => { toggleRun(); if (F.running && CK.auto) openZen(); });
-$('fDemo').addEventListener('click', () => { closeSet(); if (F.phase === 'rest') { F.phase = 'work'; } finishPhase(); if (F.phase === 'rest') { F.phase = 'work'; F.remaining = workTotal(); renderFocus(); } });
+$('fDemo').addEventListener('click', () => { closeSet(); if (F.phase === 'rest') { F.phase = 'work'; } finishPhase(0, true); if (F.phase === 'rest') { F.phase = 'work'; F.remaining = workTotal(); renderFocus(); } });
 setInterval(() => { if (!F.running) return; F.remaining = (F.endsAt - Date.now())/1000; if (F.remaining <= 0) finishPhase(F.endsAt); else renderFocus(); }, 250);
 
 /* ---------- ¿Seguro que quieres matar este árbol? ---------- */
@@ -651,7 +687,7 @@ guardEl.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('gStay').
 $('fReset').addEventListener('click', () => { if (inProgress()) guard('reset'); else resetFocus(); });
 $('fClock').addEventListener('click', openZen);
 $('fTask').addEventListener('input', renderFocus); $('fTask').addEventListener('change', saveTimer);
-const openSet = () => { $('setSheet').hidden = false; $('setClose').focus(); }, closeSet = () => { $('setSheet').hidden = true; mainSvg = ''; renderFocus(); };
+const openSet = () => { $('setSheet').hidden = false; renderNotifState(); $('setClose').focus(); }, closeSet = () => { $('setSheet').hidden = true; mainSvg = ''; renderFocus(); };
 $('fOpenSet').addEventListener('click', openSet); $('fWhat').addEventListener('click', openSet); $('setClose').addEventListener('click', closeSet);
 $('setSheet').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeSet(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('setSheet').hidden && guardEl.hidden) closeSet(); });
@@ -970,6 +1006,7 @@ function renderGoogle(){
         row.append(ck, g, b); tr.push(row); }); }
     tl.replaceChildren(...tr); }
 }
+$('nBtn').addEventListener('click', askNotify);
 $('reloadBtn').addEventListener('click', () => { saveTimer(); location.reload(); });
 $('diagBox').addEventListener('toggle', renderDiag);
 $('gConnBtn').addEventListener('click', () => { if (G.on) { gg.disconnect(); G.on = false; G.events = G.tasks = null; G.calErr = G.taskErr = null; savePrefs(); renderGoogle(); } else gConnect(); });

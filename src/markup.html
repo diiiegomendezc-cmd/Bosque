@@ -50,6 +50,7 @@
           <section><h3>Qué vas a hacer</h3>
             <div class="pair"><label class="field">Proyecto<select id="fProject"></select></label><label class="field">Tarea (nombre del árbol)<input id="fTask" type="text" value="" placeholder="¿En qué vas a trabajar?" maxlength="80"></label></div></section>
           <section><h3>Tiempos</h3><div class="card" id="fSettings"></div></section>
+          <section><h3>Avisos</h3><div class="card list"><div class="row"><div class="grow"><p class="t1">Al terminar cada bloque</p><p class="t2" id="nState"></p></div><button class="btn primary smallbtn" type="button" id="nBtn" hidden>Activar</button></div></div></section>
           <section class="ckset"><h3>Reloj</h3>
             <div class="faces" id="ckFaces" role="group" aria-label="Tipo de reloj"></div>
             <div class="opts">
@@ -149,6 +150,18 @@
     <p class="zen-hint" id="zHint" hidden>Toca la pantalla para ver los controles</p>
     <div class="zen-stage" id="zenStage"><div class="zen-face" id="zenFace" role="timer" aria-live="off"></div><p class="zen-meta" id="zenMeta"></p></div>
     <div class="zen-ctl"><button type="button" id="zPause">Pausar</button><button type="button" id="zEnd">Terminar árbol</button><button type="button" id="zExit">Salir</button></div>
+  </div>
+  <div class="modal" id="phaseDlg" hidden role="dialog" aria-modal="true" aria-labelledby="pTitle">
+    <div class="sheet">
+      <svg width="64" height="70" viewBox="0 0 46 52" aria-hidden="true"><polygon points="23 3 43 14.5 43 37.5 23 49 3 37.5 3 14.5" fill="#3b2a1d" stroke="#EBC872" stroke-width="2.5"/><circle cx="23" cy="21" r="9.5" fill="#4f8a3c"/><rect x="21.6" y="27" width="2.8" height="12" rx="1" fill="#6b4a32"/></svg>
+      <h2 id="pTitle"></h2>
+      <p id="pText"></p>
+      <div class="gacts">
+        <button class="btn primary" type="button" id="pMain"></button>
+        <button class="btn" type="button" id="pAlt"></button>
+        <button class="linkbtn" type="button" id="pLater">Ahora no</button>
+      </div>
+    </div>
   </div>
   <div class="modal" id="guard" hidden role="dialog" aria-modal="true" aria-labelledby="gTitle">
     <div class="sheet">
