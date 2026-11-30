@@ -22,7 +22,7 @@ button,input,select{font:inherit;color:inherit}
 
 .app{position:fixed;inset:0;display:flex;flex-direction:column}
 .views{flex:1;min-height:0;position:relative}
-.tabs{order:2;display:flex;justify-content:space-around;background:#000;border-top:1px solid var(--line);padding:4px max(8px, env(safe-area-inset-right,0px)) max(6px, calc(env(safe-area-inset-bottom,0px) - 10px)) max(8px, env(safe-area-inset-left,0px))}
+.tabs{order:2;display:flex;justify-content:space-around;background:#000;border-top:1px solid var(--line);padding:4px max(8px, env(safe-area-inset-right,0px)) max(6px, calc(env(safe-area-inset-bottom,0px) - 12px)) max(8px, env(safe-area-inset-left,0px))}
 .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:58px;min-height:48px;border-radius:12px;text-decoration:none;color:var(--muted);font-size:11px;font-weight:600}
 .tab svg{width:22px;height:22px}
 .tab[aria-current="page"]{color:var(--sun)}
@@ -275,3 +275,6 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
 .empty-x{position:absolute;top:10px;right:10px}
 .btn,.chip,.tab,.iconbtn,.play,.xbtn,.gbtn,.linkbtn,.agcheck,.zen-ctl button,.zen-x{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .btn:active,.iconbtn:active,.play:active,.chip:active,.xbtn:active{transform:scale(.96)}
+
+/* Altura real de la pantalla en el iPhone (ver fitStandalone en main.js) */
+.app,.zen,.gate,.sheetwrap,.modal{top:0;bottom:auto;height:var(--app-h,100%)}
