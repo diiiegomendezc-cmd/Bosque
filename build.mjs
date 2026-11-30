@@ -8,11 +8,11 @@ await build({ entryPoints: ['src/main.js'], bundle: true, format: 'esm', minify:
 const css = readFileSync('src/app.css', 'utf8'), markup = readFileSync('src/markup.html', 'utf8');
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' https://apis.google.com",
-  "style-src 'self' 'unsafe-inline'",
+  "script-src 'self' https://apis.google.com https://accounts.google.com",
+  "style-src 'self' 'unsafe-inline' https://accounts.google.com",
   "font-src 'self'",
   "img-src 'self' data: blob:",
-  "connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com http://localhost:9099 http://localhost:8080 ws://localhost:8080",
+  "connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com https://accounts.google.com https://tasks.googleapis.com http://localhost:9099 http://localhost:8080 ws://localhost:8080",
   "frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com http://localhost:9099",
   "worker-src 'self'", "manifest-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'none'"
 ].join('; ');
@@ -35,8 +35,7 @@ const html = `<!doctype html>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-html,body{margin:0;padding:0}
+html,body{margin:0;padding:0;background:#000}
 body{font:14px 'Inter',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
 ${css}
 </style>

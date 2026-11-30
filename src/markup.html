@@ -17,12 +17,16 @@
           <div class="grow"><p class="t1" id="hoySummary"></p><p class="t2" id="hoySub"></p></div>
         </div>
         <section style="display:flex;flex-direction:column;gap:10px">
-          <h2>Empieza un pomodoro</h2>
-          <div class="card list" id="hoyTasks"></div>
+          <div class="shead"><h2>Agenda de hoy</h2><button class="linkbtn" type="button" id="agRefresh" hidden>Actualizar</button></div>
+          <div class="card list" id="agendaList"></div>
+        </section>
+        <section style="display:flex;flex-direction:column;gap:10px" id="gtSection" hidden>
+          <h2>Tareas de Google</h2>
+          <div class="card list" id="gtaskList"></div>
         </section>
         <section style="display:flex;flex-direction:column;gap:10px">
-          <h2>Agenda</h2>
-          <div class="card"><p class="note" style="border:0">Tus calendarios (Google, Apple y Outlook) aparecerán aquí cuando los conectemos, en la siguiente fase.</p></div>
+          <h2>Empieza un pomodoro</h2>
+          <div class="card list" id="hoyTasks"></div>
         </section>
       </div>
     </section>
@@ -122,9 +126,13 @@
         <p class="t2" style="margin:0;line-height:1.5">Tus áreas, proyectos, árboles y ajustes se guardan en tu propia base de datos de Google (Firebase), en una carpeta que solo tu cuenta puede leer y escribir. Quien abra esta web sin tu cuenta solo ve la pantalla de entrada. El código público de la app no contiene ningún dato tuyo. Al cerrar sesión se borra la copia guardada en este dispositivo.</p>
         <h2>Calendarios</h2>
         <div class="card list">
-          <div class="row"><span class="bar" style="background:#3A6FD8"></span><div class="grow"><p class="t1">Google Calendar y Tasks</p><p class="t2">Se leerá desde tu navegador; los eventos no se guardan.</p></div><span class="pill" style="color:var(--muted)">Próximamente</span></div>
-          <div class="row"><span class="bar" style="background:#d9d4c4"></span><div class="grow"><p class="t1">Apple iCloud</p><p class="t2">Con contraseña específica de app.</p></div><span class="pill" style="color:var(--muted)">Próximamente</span></div>
-          <div class="row"><span class="bar" style="background:#E8812A"></span><div class="grow"><p class="t1">Calendario del trabajo (Outlook)</p><p class="t2">Si tu empresa bloquea la conexión, se usa el enlace ICS privado.</p></div><span class="pill" style="color:var(--muted)">Próximamente</span></div>
+          <div class="row"><span class="bar" style="background:#3A6FD8"></span><div class="grow"><p class="t1">Google Calendar y Google Tasks</p><p class="t2" id="gStatus">Se leen desde tu navegador; los eventos y tareas no se guardan en ningún sitio.</p></div><button class="btn" type="button" id="gConnBtn">Conectar</button></div>
+          <details class="row hint"><summary><span class="bar" style="background:#d9d4c4"></span><span class="grow"><span class="t1">Calendario de Apple (iCloud)</span><span class="t2">Se ve a través de Google Calendar · cómo hacerlo</span></span></summary>
+            <ol><li>En el iPhone abre <b>Calendario</b> → <b>Calendarios</b> → toca la <b>ⓘ</b> del calendario.</li><li>Activa <b>Calendario público</b> y toca <b>Compartir enlace</b> → <b>Copiar</b>.</li><li>En el computador abre <b>calendar.google.com</b> → <b>Otros calendarios</b> → <b>+</b> → <b>Desde URL</b>, pega el enlace (cambia <code>webcal://</code> por <code>https://</code>) y toca <b>Agregar calendario</b>.</li><li>Aparecerá aquí en tu agenda. Google lo actualiza cada varias horas.</li></ol>
+            <p class="t2">Ese enlace permite ver ese calendario a quien lo tenga: no lo compartas. Los <b>Recordatorios de Apple</b> no se pueden leer desde una web (Apple no lo permite); para tareas usa Google Tasks.</p></details>
+          <details class="row hint"><summary><span class="bar" style="background:#E8812A"></span><span class="grow"><span class="t1">Calendario del trabajo (Outlook)</span><span class="t2">Se ve a través de Google Calendar · cómo hacerlo</span></span></summary>
+            <ol><li>Abre <b>outlook.office.com</b> → <b>Configuración</b> (rueda) → <b>Calendario</b> → <b>Calendarios compartidos</b> → <b>Publicar un calendario</b>.</li><li>Elige tu calendario, permiso <b>Puede ver cuándo estoy ocupado</b> o <b>Puede ver títulos y ubicaciones</b>, y toca <b>Publicar</b>. Copia el enlace <b>ICS</b>.</li><li>En <b>calendar.google.com</b> → <b>Otros calendarios</b> → <b>+</b> → <b>Desde URL</b>, pégalo y agrégalo.</li></ol>
+            <p class="t2">Si no aparece la opción de publicar, tu empresa la tiene bloqueada. Revisa antes que la política de tu empresa permita copiar el calendario del trabajo a una cuenta personal.</p></details>
         </div>
       </div>
     </section>

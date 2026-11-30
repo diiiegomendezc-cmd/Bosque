@@ -6,6 +6,7 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import * as cloud from './cloud.js';
+import * as gg from './google.js';
 import FIREBASE_CONFIG from './firebase-config.js';
 
 const $ = (id) => document.getElementById(id);
@@ -524,7 +525,7 @@ const VIEWS = ['hoy','foco','bosque','areas','cuentas'];
 function route(){ const name = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'bosque';
   VIEWS.forEach(n => { $('v-' + n).hidden = n !== name; }); document.querySelectorAll('.tab').forEach(t => { t.toggleAttribute('aria-current', false); if (t.dataset.view === name) t.setAttribute('aria-current', 'page'); });
   if (name === 'bosque') { resize(); clock.getDelta(); renderer.setAnimationLoop(frame); } else renderer.setAnimationLoop(null);
-  if (name === 'areas') renderAreas(); if (name === 'foco') { mainSvg = ''; renderFocus(); } }
+  if (name === 'areas') renderAreas(); if (name === 'foco') { mainSvg = ''; renderFocus(); } if (name === 'hoy') gLoad(false); }
 addEventListener('hashchange', route);
 function toast(msg){ const el = $('toast'); el.textContent = msg; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 4200); }
 
@@ -797,15 +798,16 @@ function makeWriter(getRef, delay){ let timer = 0, inflight = false, pending = n
   return (body) => { pending = body; clearTimeout(timer); timer = setTimeout(flush, delay); }; }
 const writeForest = makeWriter(() => sync.refs.forestRef, 700), writePrefs = makeWriter(() => sync.refs.prefsRef, 900);
 function saveStructure(){ ST.areas = structOut(); saveLocal(); if (sync.mode === 'cloud') writeForest({ v: 1, areas: ST.areas }); }
-const curPrefs = () => ({ theme, clock: { ...CK }, strict: F.strict, work: F.work, rest: F.rest, cycles: F.cycles });
+const curPrefs = () => ({ theme, clock: { ...CK }, strict: F.strict, work: F.work, rest: F.rest, cycles: F.cycles, google: !!G.on });
 function savePrefs(){ const p = curPrefs(); if (same(p, ST.prefs)) return; ST.prefs = p; saveLocal(); if (sync.mode === 'cloud') writePrefs(p); }
 function addTreeRecord(rec){ ST.trees = ST.trees.concat(rec); ST.demo = false; saveLocal(); refreshAll();
   if (sync.mode === 'cloud') sync.refs.treesCol.doc(rec.id).set(rec).catch(onDbError); }
 function applyPrefsValues(){ const p = ST.prefs || {};
   if (p.clock && typeof p.clock === 'object') Object.assign(CK, p.clock); if (!FACES[CK.face]) CK.face = 'digital';
+  G.on = !!p.google;
   if (typeof p.strict === 'boolean') { F.strict = p.strict; const cb = $('fStrict'); if (cb) cb.checked = p.strict; }
   if (!inProgress()) { let ch = false; ['work', 'rest', 'cycles'].forEach(k => { if (Number.isFinite(p[k]) && p[k] !== F[k]) { F[k] = p[k]; ch = true; } }); if (ch) resetFocus(); } }
-function applyPrefs(){ applyPrefsValues(); renderClockCard(); renderFocus(); if (ST.prefs.theme && THEMES[ST.prefs.theme] && ST.prefs.theme !== theme) applyTheme(ST.prefs.theme); }
+function applyPrefs(){ applyPrefsValues(); renderClockCard(); renderFocus(); renderGoogle(); if (ST.prefs.theme && THEMES[ST.prefs.theme] && ST.prefs.theme !== theme) applyTheme(ST.prefs.theme); }
 
 /* Bosque de ejemplo (solo en memoria) mientras no tengas árboles reales */
 const showingDemo = () => !ST.trees.length && ST.demo;
@@ -865,6 +867,70 @@ function startCloud(uid){
     settle('trees', snap); }, fail));
 }
 
+/* ================= Google Calendar y Tasks (solo lectura de eventos; las tareas se pueden completar) ================= */
+const G = { on: false, events: null, tasks: null, calErr: null, taskErr: null, loadedAt: 0, busy: false, err: '' };
+const API_LINK = { calendar: 'https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project=bosque-8c47b', tasks: 'https://console.cloud.google.com/apis/library/tasks.googleapis.com?project=bosque-8c47b' };
+const fmtT = (ms) => new Intl.DateTimeFormat('es', { hour: 'numeric', minute: '2-digit' }).format(new Date(ms));
+const fmtMin = (min) => { min = Math.round(min); const h = Math.floor(min/60), m = min % 60; return (h ? h + ' h' : '') + (h && m ? ' ' : '') + (m || !h ? m + ' min' : ''); };
+function gConnect(){ G.err = ''; renderGoogle();
+  gg.authorize().then(() => { G.on = true; savePrefs(); return gLoad(true); }).catch((e) => { G.err = e.message || 'No se pudo conectar'; renderGoogle(); }); }
+async function gLoad(force){
+  if (!gg.hasToken() || G.busy) return; if (!force && Date.now() - G.loadedAt < 300000) return;
+  G.busy = true; G.err = ''; renderGoogle();
+  const [ev, tk] = await Promise.allSettled([gg.granted.calendar ? gg.todayEvents() : Promise.resolve(null), gg.granted.tasks ? gg.openTasks() : Promise.resolve(null)]);
+  G.events = ev.status === 'fulfilled' && ev.value ? ev.value.events : null; G.calErr = ev.status === 'rejected' ? ev.reason : null;
+  G.tasks = tk.status === 'fulfilled' ? tk.value : null; G.taskErr = tk.status === 'rejected' ? tk.reason : null;
+  G.loadedAt = Date.now(); G.busy = false; renderGoogle(); }
+function focusOn(title){ if (inProgress()) { toast('Ya tienes un árbol creciendo: termínalo o suéltalo primero.'); location.hash = '#foco'; return; }
+  $('fTask').value = String(title).slice(0, 80); resetFocus(); location.hash = '#foco'; }
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+function infoRow(text, btnLabel, onClick){ const row = el('div', 'row'); const g = el('div', 'grow'); g.append(el('p', 't2', text)); row.append(g);
+  if (btnLabel) { const b = el('button', 'btn primary smallbtn', btnLabel); b.type = 'button'; b.addEventListener('click', onClick); row.append(b); } return row; }
+function apiErrRow(err, which){
+  if (err && err.code === 'api_disabled') { const row = el('div', 'row'); const g = el('div', 'grow');
+    g.append(el('p', 't1', which === 'tasks' ? 'Falta activar Google Tasks en tu proyecto' : 'Falta activar Google Calendar en tu proyecto'), el('p', 't2', 'Abre el enlace con tu cuenta, toca «Habilitar» y luego vuelve y toca Actualizar.'));
+    const a = el('a', 'btn smallbtn', 'Activar'); a.href = API_LINK[which]; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.style.cssText = 'display:inline-flex;align-items:center;text-decoration:none';
+    row.append(g, a); return row; }
+  if (err && err.code === 'no_token') return infoRow('El permiso de Google caducó (dura una hora).', 'Cargar de nuevo', gConnect);
+  return infoRow('No se pudo leer de Google: ' + ((err && err.message) || 'error') + '.', 'Reintentar', () => gLoad(true)); }
+function renderGoogle(){
+  const has = gg.hasToken();
+  $('gConnBtn').textContent = G.on ? 'Desconectar' : 'Conectar';
+  $('gStatus').textContent = !G.on ? 'Se leen desde tu navegador; los eventos y tareas no se guardan en ningún sitio.' : has ? `Conectado · ${gg.granted.calendar ? 'Calendar' : ''}${gg.granted.calendar && gg.granted.tasks ? ' y ' : ''}${gg.granted.tasks ? 'Tasks' : ''}` : 'Conectado. En cada dispositivo se pide permiso de nuevo cada hora con un toque.';
+  $('agRefresh').hidden = !has || G.busy;
+  const list = $('agendaList'), rows = [];
+  if (G.err) rows.push(infoRow(G.err + '.', 'Reintentar', gConnect));
+  if (!G.on) rows.push(infoRow('Conecta Google Calendar y Google Tasks para ver aquí tu agenda y tus tareas de hoy. También verás los calendarios de iCloud u Outlook que suscribas en Google Calendar.', 'Conectar', gConnect));
+  else if (!has) rows.push(infoRow('Toca para cargar tu agenda de Google. Por seguridad, el permiso dura una hora.', 'Cargar agenda', gConnect));
+  else if (G.busy && !G.events) rows.push(infoRow('Cargando tu agenda…'));
+  else if (G.calErr) rows.push(apiErrRow(G.calErr, 'calendar'));
+  else if (!gg.granted.calendar) rows.push(infoRow('No diste permiso para leer tu calendario.', 'Dar permiso', gConnect));
+  else if (G.events && !G.events.length) rows.push(infoRow('No tienes eventos hoy.'));
+  else if (G.events) { const now = Date.now();
+    G.events.forEach((e) => { const row = el('div', 'row agrow' + (!e.allDay && e.end < now ? ' past' : ''));
+      const bar = el('span', 'bar'); bar.style.background = e.color;
+      const g = el('div', 'grow'); g.append(el('p', 't1', e.title), el('p', 't2', `${e.cal}${e.allDay ? '' : ' · ' + fmtMin((e.end - e.start)/60000)}`));
+      const b = el('button', 'btn smallbtn', 'Enfocar'); b.type = 'button'; b.addEventListener('click', () => focusOn(e.title));
+      row.append(el('span', 'time', e.allDay ? 'Todo el día' : fmtT(e.start)), bar, g, b); rows.push(row); }); }
+  list.replaceChildren(...rows);
+  const showTasks = G.on && has && gg.granted.tasks; $('gtSection').hidden = !showTasks;
+  if (showTasks) { const tl = $('gtaskList'), tr = [];
+    if (G.taskErr) tr.push(apiErrRow(G.taskErr, 'tasks'));
+    else if (!G.tasks) tr.push(infoRow('Cargando tus tareas…'));
+    else if (!G.tasks.length) tr.push(infoRow('No tienes tareas pendientes en Google Tasks.'));
+    else { const end = new Date(); end.setHours(23, 59, 59, 999);
+      G.tasks.forEach((t) => { const row = el('div', 'row');
+        const ck = el('button', 'agcheck'); ck.type = 'button'; ck.setAttribute('aria-label', 'Completar ' + t.title);
+        ck.addEventListener('click', () => { ck.disabled = true; gg.completeTask(t).then(() => { G.tasks = G.tasks.filter(x => x !== t); renderGoogle(); toast('Tarea completada en Google Tasks.'); }).catch((e) => { ck.disabled = false; toast(e.code === 'no_token' ? 'El permiso caducó: toca «Cargar agenda».' : 'No se pudo completar la tarea.'); if (e.code === 'no_token') renderGoogle(); }); });
+        const due = t.due ? (t.due <= end.getTime() ? (t.due < end.getTime() - 86400000 ? 'venció ' : 'vence hoy') + (t.due < end.getTime() - 86400000 ? fmtDate(t.due) : '') : 'vence ' + fmtDate(t.due)) : '';
+        const g = el('div', 'grow'); g.append(el('p', 't1', t.title), el('p', 't2', t.listName + (due ? ' · ' + due : '')));
+        const b = el('button', 'btn smallbtn', 'Enfocar'); b.type = 'button'; b.addEventListener('click', () => focusOn(t.title));
+        row.append(ck, g, b); tr.push(row); }); }
+    tl.replaceChildren(...tr); }
+}
+$('gConnBtn').addEventListener('click', () => { if (G.on) { gg.disconnect(); G.on = false; G.events = G.tasks = null; G.calErr = G.taskErr = null; savePrefs(); renderGoogle(); } else gConnect(); });
+$('agRefresh').addEventListener('click', () => gLoad(true));
+
 /* ================= Entrada con Google ================= */
 const gate = $('gate');
 function showGate(msg, busy){ gate.hidden = false; $('gMsg').textContent = msg || ''; $('gSignIn').disabled = !!busy; $('gSignIn').hidden = !!busy; }
@@ -876,7 +942,7 @@ $('signOutBtn').addEventListener('click', async () => {
   if (inProgress() && !confirmSignOut()) return;
   sync.unsubs.forEach(u => { try { u(); } catch (e) {} }); sync.unsubs = [];
   try { localStorage.removeItem(LOCAL_KEY); } catch (e) {}
-  await cloud.signOutAndWipe(); location.hash = ''; location.reload(); });
+  gg.disconnect(); await cloud.signOutAndWipe(); location.hash = ''; location.reload(); });
 function confirmSignOut(){ toast('Termina o suelta el árbol que está creciendo antes de cerrar sesión.'); return false; }
 function enterAs(user){
   LOCAL_KEY = 'bp-local-v1:' + user.uid; sync.uid = user.uid;
@@ -884,7 +950,8 @@ function enterAs(user){
   if (ST.prefs.theme && THEMES[ST.prefs.theme] && ST.prefs.theme !== theme) applyTheme(ST.prefs.theme);
   setStructure(ST.areas && ST.areas.length ? ST.areas : DEFAULT_AREAS); resetFocus(); refreshAll(); renderClockCard();
   $('acctRow').hidden = false; $('acctName').textContent = user.displayName || 'Cuenta de Google';
-  gate.hidden = true; setSyncState('connecting'); startCloud(user.uid); }
+  gate.hidden = true; setSyncState('connecting'); startCloud(user.uid);
+  renderGoogle(); gg.prepare(user.email || '').then(renderGoogle).catch(() => {}); }
 
 /* ================= Arranque ================= */
 setStructure(DEFAULT_AREAS); resetFocus(); refreshAll(); applyTheme(theme, true); renderClockCard(); route();
