@@ -1,0 +1,158 @@
+<div class="app">
+  <nav class="tabs" aria-label="Secciones">
+    <a class="tab" href="#hoy" data-view="hoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Hoy</a>
+    <a class="tab" href="#foco" data-view="foco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 14.5 15.5"/><line x1="10" y1="2" x2="14" y2="2"/></svg>Foco</a>
+    <a class="tab" href="#bosque" data-view="bosque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 20.5 7 20.5 17 12 22 3.5 17 3.5 7"/><path d="M12 16v-5"/><circle cx="12" cy="9" r="2.5"/></svg>Bosque</a>
+    <a class="tab" href="#areas" data-view="areas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>Áreas</a>
+    <a class="tab" href="#cuentas" data-view="cuentas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Cuentas</a>
+  </nav>
+
+  <main class="views">
+    <!-- HOY -->
+    <section class="view" id="v-hoy" hidden>
+      <div class="page">
+        <header><p class="eyebrow" id="hoyDate"></p><h1>Hoy</h1></header>
+        <div class="card summary">
+          <svg class="hexi" width="44" height="48" viewBox="0 0 44 48" aria-hidden="true"><polygon points="22 2 41 13 41 35 22 46 3 35 3 13" fill="#5a3f2a" stroke="#7FB069" stroke-width="3"/><circle cx="22" cy="20" r="10" fill="#4f8a3c"/><rect x="20" y="26" width="4" height="12" rx="1" fill="#6b4a32"/></svg>
+          <div class="grow"><p class="t1" id="hoySummary"></p><p class="t2" id="hoySub"></p></div>
+        </div>
+        <section style="display:flex;flex-direction:column;gap:10px">
+          <h2>Empieza un pomodoro</h2>
+          <div class="card list" id="hoyTasks"></div>
+        </section>
+        <section style="display:flex;flex-direction:column;gap:10px">
+          <h2>Agenda</h2>
+          <div class="card"><p class="note" style="border:0">Tus calendarios (Google, Apple y Outlook) aparecerán aquí cuando los conectemos, en la siguiente fase.</p></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- FOCO -->
+    <section class="view" id="v-foco" hidden>
+      <div class="focus">
+        <button class="ftask" type="button" id="fWhat" aria-label="Cambiar proyecto y tarea"><i id="fWhatDot"></i><span><b id="fWhatT"></b> <span id="fWhatP"></span></span></button>
+        <div class="fclock" id="fClock" role="timer" aria-live="off" title="Toca para pantalla completa"></div>
+        <div class="dots" id="fDots" aria-label="Ciclos completados"></div>
+        <div class="fbar">
+          <button class="iconbtn" type="button" id="fReset" aria-label="Terminar árbol"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button>
+          <button class="play" type="button" id="fStart" aria-label="Iniciar"></button>
+          <button class="iconbtn" type="button" id="fOpenSet" aria-label="Ajustes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2.4" fill="#000"/><circle cx="15" cy="17" r="2.4" fill="#000"/></svg></button>
+        </div>
+        <p class="fhint" id="fGoal"></p>
+      </div>
+      <div class="sheetwrap" id="setSheet" hidden>
+        <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+          <div class="drawhead"><h2 id="setTitle">Ajustes</h2><button class="btn" type="button" id="setClose">Listo</button></div>
+          <section><h3>Qué vas a hacer</h3>
+            <div class="pair"><label class="field">Proyecto<select id="fProject"></select></label><label class="field">Tarea (nombre del árbol)<input id="fTask" type="text" value="" placeholder="¿En qué vas a trabajar?" maxlength="80"></label></div></section>
+          <section><h3>Tiempos</h3><div class="card" id="fSettings"></div></section>
+          <section class="ckset"><h3>Reloj</h3>
+            <div class="faces" id="ckFaces" role="group" aria-label="Tipo de reloj"></div>
+            <div class="opts">
+              <div class="swatches" id="ckColors" role="group" aria-label="Color del reloj"></div>
+              <label class="range">Brillo <input type="range" id="ckBright" min="25" max="100" step="5"><output id="ckBrightOut"></output></label>
+            </div>
+            <label class="toggle"><input type="checkbox" id="ckSecs"> Mostrar segundos</label>
+            <label class="toggle"><input type="checkbox" id="ckAuto"> Pantalla completa al iniciar</label>
+            <p class="t2">Fondo negro puro: en pantallas OLED esos píxeles van apagados. En pantalla completa el reloj se mueve unos píxeles cada minuto para no marcar la pantalla.</p></section>
+          <div class="actions" style="justify-content:flex-start"><button class="btn" type="button" id="fZen">Abrir pantalla completa</button><button class="btn" type="button" id="fDemo">Completar ciclo (demo)</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOSQUE -->
+    <section class="view view-forest" id="v-bosque" hidden>
+      <canvas id="scene" aria-label="Bosque 3D en celdas de panal"></canvas>
+      <div class="hud">
+        <div class="brand">
+          <div><h1>Mi bosque</h1><p id="syncLine">Conectando…</p></div>
+          <div class="seg" role="group" aria-label="Nivel de zoom" id="lod">
+            <button type="button" data-lod="0">Árboles</button>
+            <button type="button" data-lod="1">Proyectos</button>
+            <button type="button" data-lod="2">Áreas</button>
+          </div>
+          <div class="seg" role="group" aria-label="Escenario" id="themeSeg">
+            <button type="button" data-theme-id="pradera">Pradera</button>
+            <button type="button" data-theme-id="espacio">Espacio</button>
+            <button type="button" data-theme-id="ciudad">Ciudad</button>
+            <button type="button" data-theme-id="desierto">Desierto</button>
+          </div>
+        </div>
+        <details class="panel" id="panel" open>
+          <summary><span id="lead">Has cultivado <strong>28 árboles</strong> en todo tu bosque</span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
+          <div class="panel-body">
+            <div><p class="label" id="areaLabel">Área</p><div class="chips" id="areaChips" role="group" aria-labelledby="areaLabel"></div></div>
+            <div id="projWrap" hidden><p class="label" id="projLabel">Proyecto</p><div class="chips" id="projChips" role="group" aria-labelledby="projLabel"></div></div>
+            <div style="display:flex;flex-direction:column;gap:10px" aria-live="polite">
+              <p class="big"><span id="ha">0,07</span><span class="unit">hectáreas</span></p>
+              <dl class="facts">
+                <div><dt>Superficie</dt><dd id="m2">700 m²</dd></div>
+                <div><dt>Horas de foco</dt><dd id="hrs">56 h</dd></div>
+                <div><dt>Cancha de fútbol</dt><dd id="pitch">9,8 %</dd></div>
+                <div><dt>CO₂ al año*</dt><dd id="co2">616 kg</dd></div>
+              </dl>
+              <p class="foot">Solo hay celdas donde hay árbol. Cada árbol ocupa 5 × 5 m, como en un huerto frutal (400 árboles por hectárea). Cancha: 105 × 68 m. *Si fueran árboles adultos reales, unos 22 kg de CO₂ cada uno.</p>
+            </div>
+            <label class="toggle"><input type="checkbox" id="names" checked> Mostrar nombres</label>
+          </div>
+        </details>
+        <div class="empty" id="emptyCard" hidden><h2 id="emptyTitle">Tu bosque está vacío</h2><p id="emptyText"></p><div class="actions" style="justify-content:flex-start"><a class="btn primary" href="#foco" style="display:inline-flex;align-items:center;text-decoration:none">Empezar a enfocar</a><button class="btn" type="button" id="demoBtn">Ver un bosque de ejemplo</button></div></div>
+        <div id="tags"></div>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <div id="loading">Plantando tu bosque…</div>
+    </section>
+
+    <!-- ÁREAS -->
+    <section class="view" id="v-areas" hidden>
+      <div class="page">
+        <header><p class="eyebrow">Nombre, color del contorno y tipo de árbol de cada proyecto</p><h1>Áreas</h1></header>
+        <div id="areaList" style="display:flex;flex-direction:column;gap:14px"></div>
+      </div>
+    </section>
+
+    <!-- CUENTAS -->
+    <section class="view" id="v-cuentas" hidden>
+      <div class="page">
+        <header><p class="eyebrow">Tus datos y conexiones</p><h1>Cuentas</h1></header>
+        <div class="card list">
+          <div class="row" id="acctRow" hidden><span class="bar" style="background:#fff"></span><div class="grow"><p class="t1">Tu cuenta de Google</p><p class="t2" id="acctName"></p></div><button class="btn" type="button" id="signOutBtn">Cerrar sesión</button></div>
+          <div class="row"><span class="bar" style="background:var(--leaf)"></span><div class="grow"><p class="t1">Sincronización entre dispositivos</p><p class="t2" id="syncText">Conectando…</p></div><span class="pill" id="syncPill" style="color:var(--muted)">…</span></div>
+        </div>
+        <p class="t2" style="margin:0;line-height:1.5">Tus áreas, proyectos, árboles y ajustes se guardan en tu propia base de datos de Google (Firebase), en una carpeta que solo tu cuenta puede leer y escribir. Quien abra esta web sin tu cuenta solo ve la pantalla de entrada. El código público de la app no contiene ningún dato tuyo. Al cerrar sesión se borra la copia guardada en este dispositivo.</p>
+        <h2>Calendarios</h2>
+        <div class="card list">
+          <div class="row"><span class="bar" style="background:#3A6FD8"></span><div class="grow"><p class="t1">Google Calendar y Tasks</p><p class="t2">Se leerá desde tu navegador; los eventos no se guardan.</p></div><span class="pill" style="color:var(--muted)">Próximamente</span></div>
+          <div class="row"><span class="bar" style="background:#d9d4c4"></span><div class="grow"><p class="t1">Apple iCloud</p><p class="t2">Con contraseña específica de app.</p></div><span class="pill" style="color:var(--muted)">Próximamente</span></div>
+          <div class="row"><span class="bar" style="background:#E8812A"></span><div class="grow"><p class="t1">Calendario del trabajo (Outlook)</p><p class="t2">Si tu empresa bloquea la conexión, se usa el enlace ICS privado.</p></div><span class="pill" style="color:var(--muted)">Próximamente</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <div class="zen" id="zen" hidden>
+    <div class="zen-stage" id="zenStage"><div class="zen-face" id="zenFace" role="timer" aria-live="off"></div><p class="zen-meta" id="zenMeta"></p></div>
+    <div class="zen-ctl"><button type="button" id="zPause">Pausar</button><button type="button" id="zEnd">Terminar árbol</button><button type="button" id="zExit">Salir</button></div>
+  </div>
+  <div class="modal" id="guard" hidden role="dialog" aria-modal="true" aria-labelledby="gTitle">
+    <div class="sheet">
+      <svg width="64" height="70" viewBox="0 0 64 70" aria-hidden="true"><polygon points="32 3 60 19 60 51 32 67 4 51 4 19" fill="#4a3324" stroke="#8a7f70" stroke-width="3"/><path d="M32 52V30M32 38l-9-8M32 34l8-9M23 30l-3-6M40 25l4-5M32 30l-2-8" stroke="#b7aa98" stroke-width="3" stroke-linecap="round" fill="none"/></svg>
+      <h2 id="gTitle">¿Seguro que quieres matar este árbol?</h2>
+      <p id="gText"></p>
+      <div class="gacts">
+        <button class="btn primary" type="button" id="gStay">Seguir enfocado</button>
+        <button class="btn" type="button" id="gDone">Ya terminé la tarea</button>
+        <button class="btn danger" type="button" id="gQuit">Rendirme</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="gate" id="gate" hidden>
+  <div class="gate-in">
+    <svg width="92" height="100" viewBox="0 0 46 52" aria-hidden="true"><polygon points="23 3 43 14.5 43 37.5 23 49 3 37.5 3 14.5" fill="#3b2a1d" stroke="#EBC872" stroke-width="2.5"/><circle cx="23" cy="21" r="9.5" fill="#4f8a3c"/><circle cx="18.5" cy="19" r="1.6" fill="#c4262c"/><circle cx="26.5" cy="23.5" r="1.6" fill="#c4262c"/><rect x="21.6" y="27" width="2.8" height="12" rx="1" fill="#6b4a32"/></svg>
+    <h1>Bosque</h1>
+    <p>Cada pomodoro completo planta un árbol. Tus datos son privados: solo tu cuenta de Google puede verlos.</p>
+    <button class="gbtn" type="button" id="gSignIn">Entrar con Google</button>
+    <p class="gmsg" id="gMsg" role="status"></p>
+  </div>
+</div>

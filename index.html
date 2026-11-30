@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com http://localhost:9099 http://localhost:8080 ws://localhost:8080; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com http://localhost:9099; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bosque">
+<title>Bosque</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;padding:0}
+body{font:14px 'Inter',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+/* Layout: app shell — tab bar (bottom on phone, left rail on desktop) + one view at a time; the Bosque view is a full-bleed 3D honeycomb with a glass HUD. Single dark "field at dusk" look on purpose. */
+:root{
+  --ground:#000;
+  --surface:#0a0a0a;
+  --surface2:#141414;
+  --glass:rgba(0,0,0,.72);
+  --line:rgba(255,255,255,.11);
+  --ink:#F4F1E6;
+  --muted:#BFC6B5;
+  --sun:#EBC872;
+  --leaf:#7FB069;
+  --chip:rgba(255,255,255,.07);
+  --display:'Outfit','Segoe UI',system-ui,sans-serif;
+  --body:'Inter',system-ui,-apple-system,sans-serif;
+  color-scheme: dark;
+}
+html,body{height:100%}
+[hidden]{display:none!important}
+body{background:var(--ground);color:var(--ink);font-family:var(--body);overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+
+.app{height:100%;display:flex;flex-direction:column}
+.views{flex:1;min-height:0;position:relative}
+.tabs{order:2;display:flex;justify-content:space-around;background:#000;border-top:1px solid var(--line);padding:6px max(8px, env(safe-area-inset-right,0px)) 6px max(8px, env(safe-area-inset-left,0px))}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:58px;min-height:48px;border-radius:12px;text-decoration:none;color:var(--muted);font-size:11px;font-weight:600}
+.tab svg{width:22px;height:22px}
+.tab[aria-current="page"]{color:var(--sun)}
+.tab:hover{color:var(--ink)}
+@media (min-width:900px){
+  .app{flex-direction:row}
+  .tabs{order:0;flex-direction:column;justify-content:flex-start;gap:6px;border-top:0;border-right:1px solid var(--line);padding:18px 10px;padding-left:max(10px, env(safe-area-inset-left,0px))}
+  .tab{min-width:64px;min-height:60px}
+}
+
+.view{position:absolute;inset:0;overflow:auto}
+.page{max-width:760px;margin:0 auto;padding-block:24px 40px;padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
+.page h1{margin:0;font-family:var(--display);font-weight:800;font-size:30px;letter-spacing:-.01em}
+.eyebrow{margin:0;font-size:13px;color:var(--muted);font-weight:500}
+.page h2{margin:0;font-family:var(--display);font-size:18px;font-weight:700}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px}
+.list{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.time{width:48px;font-weight:700;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{width:4px;align-self:stretch;border-radius:2px}
+.grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.t1{margin:0;font-weight:600;font-size:15px}
+.t2{margin:0;font-size:12.5px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;border:1.5px solid currentColor}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--chip);font-weight:700;cursor:pointer}
+.btn:hover{background:rgba(255,255,255,.12)}
+.btn.primary{background:var(--sun);border-color:var(--sun);color:#1d1a10}
+.btn.primary:hover{filter:brightness(1.06)}
+.summary{display:flex;align-items:center;gap:14px;padding:14px 16px}
+.summary .hexi{flex:none}
+
+/* Foco */
+.focus-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media (min-width:700px){.focus-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.field{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.field select,.field input{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);padding:0 12px;font-size:15px;color:var(--ink)}
+.timer{display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 16px}
+.ring{position:relative;width:230px;height:230px;max-width:100%}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .inner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#fTime{font-family:var(--display);font-size:50px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#fPhase{font-size:13px;color:var(--muted);font-weight:600}
+.dots{display:flex;gap:8px}
+.dots span{width:30px;height:9px;border-radius:5px;background:var(--surface2);border:1px solid var(--line)}
+.dots span.on{background:var(--leaf);border-color:var(--leaf)}
+.dots span.now{background:rgba(127,176,105,.35)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.step{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;border-top:1px solid var(--line)}
+.step:first-of-type{border-top:0}
+.step .ctl{display:flex;align-items:center;gap:8px}
+.step button{width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--surface2);font-size:20px;font-weight:700;cursor:pointer}
+.step output{min-width:62px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.note{margin:0;padding:12px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+
+/* Áreas */
+.area-card{padding:16px;display:flex;flex-direction:column;gap:14px}
+.area-head{display:flex;align-items:center;gap:14px}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sw{width:40px;height:40px;border-radius:50%;border:3px solid transparent;cursor:pointer;box-shadow:inset 0 0 0 3px var(--surface)}
+.sw[aria-pressed="true"]{border-color:var(--ink)}
+.custom{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.custom input{width:44px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);padding:2px}
+
+/* Bosque */
+.view-forest{overflow:hidden}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;inset:0;pointer-events:none}
+.brand,.panel{z-index:2}
+.empty{position:absolute;left:50%;bottom:max(24px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(440px,calc(100% - 32px));box-sizing:border-box;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px;pointer-events:auto;z-index:2}
+.empty h2{margin:0;font-family:var(--display);font-size:20px}
+.empty p{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
+@media (max-width:700px){.empty{bottom:auto;top:200px}}
+.ainput{min-height:40px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--ink);font:inherit;font-size:15px;padding:0 8px;width:100%;box-sizing:border-box}
+.ainput:hover,.ainput:focus{border-color:var(--line);background:var(--surface2)}
+.ainput.big{font-family:var(--display);font-size:20px;font-weight:700}
+.prow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.prow select{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);padding:0 8px;font:inherit;font-size:14px}
+.xbtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:18px;line-height:1}
+.xbtn:hover{color:#ff8a80;border-color:rgba(255,138,128,.45)}
+@media (max-width:600px){.prow{grid-template-columns:auto minmax(0,1fr) auto auto}.prow .cnt{display:none}}
+.brand{position:absolute;top:16px;left:max(16px, env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:10px;pointer-events:auto}
+.brand h1{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(22px,3vw,28px);text-shadow:0 1px 12px rgba(0,0,0,.5)}
+.brand p{margin:0;font-size:12.5px;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.seg{display:inline-flex;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;width:max-content}
+.seg button{border:0;background:transparent;border-radius:999px;min-height:36px;padding:0 13px;font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#151a15}
+.panel{position:absolute;top:16px;right:max(16px, env(safe-area-inset-right,0px));width:340px;max-height:calc(100% - 32px);overflow:auto;background:var(--glass);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border:1px solid var(--line);border-radius:20px;box-sizing:border-box;pointer-events:auto}
+.panel summary{list-style:none;cursor:pointer;padding:14px 18px;display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.35}
+.panel summary::-webkit-details-marker{display:none}
+.panel summary strong{font-family:var(--display)}
+.panel summary .chev{margin-left:auto;transition:transform .2s;flex:none}
+.panel[open] summary .chev{transform:rotate(180deg)}
+.panel-body{padding:0 18px 18px;display:flex;flex-direction:column;gap:14px}
+.label{margin:0 0 6px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;font-weight:600;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:0 13px;min-height:36px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.chip:hover{background:rgba(255,255,255,.13)}
+.chip[aria-pressed="true"]{background:var(--sun);border-color:var(--sun);color:#1d1a10}
+.chip i{width:10px;height:10px;border-radius:2px;transform:rotate(45deg);display:inline-block}
+.big{margin:0;display:flex;align-items:baseline;gap:8px;font-family:var(--display)}
+.big #ha{font-size:44px;font-weight:800;letter-spacing:-.02em;color:var(--sun);font-variant-numeric:tabular-nums}
+.big .unit{font-size:16px;color:var(--muted)}
+.facts{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.facts div{background:var(--chip);border-radius:12px;padding:9px 11px;display:flex;flex-direction:column;gap:2px}
+.facts dt{font-size:11px;color:var(--muted)}
+.facts dd{margin:0;font-family:var(--display);font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+.foot{margin:0;font-size:11.5px;line-height:1.45;color:var(--muted)}
+.toggle{display:flex;align-items:center;gap:10px;font-size:13px;min-height:36px;cursor:pointer}
+.toggle input{width:18px;height:18px;accent-color:var(--sun);margin:0}
+.tip{position:absolute;min-width:180px;max-width:240px;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted);pointer-events:none;transform:translate(14px,14px);z-index:3}
+.tip strong{font-family:var(--display);font-size:15px;color:var(--ink)}
+#tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;font:600 11px/1 var(--body);color:#1b1a12;background:rgba(244,241,230,.9);padding:5px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.plabel{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:1px;white-space:nowrap;background:rgba(14,19,15,.78);border:2px solid var(--c);border-radius:14px;padding:6px 12px;font-size:12px;color:var(--muted)}
+.plabel b{font-family:var(--display);font-size:15px;color:var(--ink)}
+.alabel{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;white-space:nowrap;text-shadow:0 2px 14px rgba(0,0,0,.8);font-size:14px;color:var(--ink)}
+.alabel b{font-family:var(--display);font-size:30px;font-weight:800;color:var(--ink);-webkit-text-stroke:0}
+.alabel span{border-bottom:3px solid var(--c);padding-bottom:2px}
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--ground);font-family:var(--display);font-size:20px;transition:opacity .6s;z-index:5}
+#loading.done{opacity:0;pointer-events:none}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 86px);background:var(--sun);color:#1d1a10;font-weight:700;padding:12px 18px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.4);z-index:70;max-width:calc(100% - 32px)}
+@media (max-width:700px){
+  .panel{top:auto;bottom:12px;left:max(12px, env(safe-area-inset-left,0px));right:max(12px, env(safe-area-inset-right,0px));width:auto;max-height:58%}
+  .big #ha{font-size:34px}
+  .facts dd{font-size:15px}
+}
+.brand .seg + .seg{margin-top:-2px}
+.btn.danger{color:#ff8a80;border-color:rgba(255,138,128,.45)}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(4,7,5,.66);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.sheet{width:min(400px,100%);background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:24px 20px 20px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.sheet h2{margin:0;font-family:var(--display);font-size:22px;line-height:1.15}
+.sheet p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.45}
+.gacts{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:6px}
+/* Reloj de paletas (split-flap) */
+.fboard{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--rg)}
+.frow{display:flex;align-items:center;gap:var(--g)}
+.fcolon{width:var(--colw);display:flex;flex-direction:column;align-items:center;gap:calc(var(--ch)*.24)}
+.fcolon i{width:calc(var(--cw)*.075);height:calc(var(--cw)*.075);border-radius:50%;background:var(--fc);opacity:.45}
+.fc{position:relative;width:var(--cw);height:var(--ch);perspective:calc(var(--ch)*3.2);border-radius:var(--r);box-shadow:0 calc(var(--ch)*.03) 0 #000, 0 0 0 1px #161616}
+.fc>div{position:absolute;left:0;right:0;height:50%;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.fc .th,.fc .ft{top:0;border-radius:var(--r) var(--r) 0 0;background:linear-gradient(#151515,#0e0e0e)}
+.fc .bh,.fc .fb{bottom:0;border-radius:0 0 var(--r) var(--r);background:linear-gradient(#0c0c0c,#080808)}
+.fc span{position:absolute;left:0;right:0;height:var(--ch);text-align:center;font-family:'Outfit',system-ui,sans-serif;font-weight:600;font-size:var(--fs);line-height:var(--ch);color:var(--fc);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.fc .th span,.fc .ft span{top:0}
+.fc .bh span,.fc .fb span{top:calc(var(--ch)*-.5)}
+.fc .ft,.fc .fb{display:none;z-index:2}
+.fc .ft{transform-origin:50% 100%}
+.fc .fb{transform-origin:50% 0;transform:rotateX(90deg)}
+.fc.go .ft,.fc.go .fb{display:block}
+.fc.go .ft{animation:flipTop .24s cubic-bezier(.55,.05,.9,.35) forwards}
+.fc.go .fb{animation:flipBot .34s cubic-bezier(.25,1.4,.45,1) .22s forwards}
+.fc .ft::after,.fc .fb::after,.fc .bh::after,.fc .th::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0}
+.fc .ft::after{background:linear-gradient(rgba(0,0,0,.1),rgba(0,0,0,.75))}
+.fc .fb::after{background:linear-gradient(rgba(255,255,255,.07),rgba(0,0,0,0))}
+.fc .bh::after{background:linear-gradient(rgba(0,0,0,.85),rgba(0,0,0,.2))}
+.fc .th::after{background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.55))}
+.fc.go .ft::after{animation:shadeIn .24s ease-in forwards}
+.fc.go .fb::after{animation:shadeOut .34s ease-out .22s both}
+.fc.go .bh::after{animation:shadeFall .5s ease-out forwards}
+.fc.go .th::after{animation:shadeOut .26s ease-out both;opacity:1}
+@keyframes flipTop{from{transform:rotateX(0)}to{transform:rotateX(-90deg)}}
+@keyframes flipBot{from{transform:rotateX(90deg)}to{transform:rotateX(0)}}
+@keyframes shadeIn{from{opacity:0}to{opacity:1}}
+@keyframes shadeOut{from{opacity:1}to{opacity:0}}
+@keyframes shadeFall{0%{opacity:0}40%{opacity:1}100%{opacity:0}}
+.fc .hinge{position:absolute;left:0;right:0;top:calc(50% - 1px);height:2px;background:#000;z-index:4;overflow:visible}
+.fc .hinge::before,.fc .hinge::after{content:"";position:absolute;top:calc(var(--ch)*-.035);width:calc(var(--cw)*.045);height:calc(var(--ch)*.07);background:#1c1c1c;border-radius:2px}
+.fc .hinge::before{left:calc(var(--cw)*-.02)}
+.fc .hinge::after{right:calc(var(--cw)*-.02)}
+@media (prefers-reduced-motion: reduce){.fc.go .ft,.fc.go .fb{display:none}.fc.go *::after{animation:none}}
+/* Reloj de pantalla completa: negro puro #000 para OLED */
+.focus{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.4vh,22px);padding-block:20px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));box-sizing:border-box}
+.ftask{background:none;border:1px solid transparent;color:var(--muted);display:flex;align-items:center;gap:10px;font-size:15px;min-height:44px;padding:0 14px;border-radius:999px;cursor:pointer;max-width:100%;text-align:left}
+.ftask:hover{border-color:var(--line)}
+.ftask b{color:var(--ink);font-weight:600}
+.ftask i{width:10px;height:10px;border-radius:50%;flex:none}
+.fclock{width:min(92vw,620px);height:min(56vh,460px);cursor:pointer}
+.fclock svg{width:100%;height:100%;display:block}
+.fbar{display:flex;align-items:center;gap:30px}
+.play{width:80px;height:80px;border-radius:50%;background:var(--sun);border:0;color:#111;display:grid;place-items:center;cursor:pointer}
+.play:hover{filter:brightness(1.07)}
+.iconbtn{width:54px;height:54px;border-radius:50%;background:#000;border:1px solid var(--line);color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.iconbtn:hover{color:var(--ink);border-color:rgba(255,255,255,.3)}
+.fhint{margin:0;color:#5c5c5c;font-size:13px;text-align:center;max-width:420px}
+.sheetwrap{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.72);display:flex;justify-content:flex-end}
+.drawer{width:min(460px,100%);height:100%;box-sizing:border-box;background:#0a0a0a;border-left:1px solid var(--line);overflow:auto;padding:0 20px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:24px}
+.drawer h3{margin:0 0 10px;font-family:var(--display);font-size:15px;font-weight:700;color:var(--muted)}
+.drawer section{display:flex;flex-direction:column;gap:12px}
+.drawer section h3{margin:0}
+.drawhead{position:sticky;top:0;z-index:1;background:#0a0a0a;display:flex;justify-content:space-between;align-items:center;padding:calc(16px + env(safe-area-inset-top,0px)) 0 8px}
+.drawhead h2{margin:0;font-family:var(--display);font-size:22px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media (max-width:600px){.sheetwrap{align-items:flex-end}.drawer{height:auto;max-height:90%;border-left:0;border-top:1px solid var(--line);border-radius:22px 22px 0 0}.drawhead{padding-top:16px}.pair{grid-template-columns:minmax(0,1fr)}}
+.faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.face{background:#000;border:1px solid var(--line);border-radius:14px;padding:10px 8px;display:flex;flex-direction:column;gap:8px;align-items:center;cursor:pointer;color:var(--muted);font-weight:600;font-size:13px}
+.face svg{width:100%;height:86px;display:block}
+.face:hover{border-color:rgba(255,255,255,.3)}
+.face[aria-pressed="true"]{border-color:var(--sun);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sun)}
+.opts{display:flex;flex-wrap:wrap;gap:12px 26px;align-items:center}
+.dotsw{width:36px;height:36px;border-radius:50%;border:4px solid #000;cursor:pointer;box-shadow:0 0 0 1px var(--line)}
+.dotsw[aria-pressed="true"]{box-shadow:0 0 0 2px var(--ink)}
+.range{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);min-height:44px}
+.range input{width:130px;accent-color:var(--sun)}
+.range output{min-width:38px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.zen{position:fixed;inset:0;z-index:50;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:none;touch-action:manipulation}
+.zen.ui{cursor:auto}
+.zen-stage{display:flex;flex-direction:column;align-items:center;gap:2vh;transition:transform 3s ease}
+.zen-face{width:92vw;height:72vh}
+.zen-face svg{width:100%;height:100%;display:block}
+.zen-meta{margin:0;color:#4a4a4a;font-size:clamp(13px,1.9vh,16px);text-align:center;padding:0 16px;max-width:90vw}
+.zen-ctl{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(22px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));opacity:0;transition:opacity .4s;pointer-events:none}
+.zen.ui .zen-ctl{opacity:1;pointer-events:auto}
+.zen-ctl button{min-height:46px;padding:0 20px;border-radius:999px;background:#000;border:1px solid #2c2c2c;color:#a8a8a8;font-weight:600;font-size:14px;cursor:pointer}
+.zen-ctl button:hover{border-color:#555;color:#ddd}
+@media (orientation:portrait){.zen-face{width:86vw;height:70vh}}
+@media (prefers-reduced-motion: reduce){.zen-stage,.zen-ctl{transition:none}}
+@media (prefers-reduced-motion: reduce){#loading,.panel summary .chev{transition:none}}
+
+.gate{position:fixed;inset:0;z-index:90;background:#000;display:flex;align-items:center;justify-content:center;padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
+.gate-in{max-width:360px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
+.gate h1{margin:0;font-family:var(--display);font-size:40px;font-weight:800;letter-spacing:-.02em}
+.gate p{margin:0;color:var(--muted);font-size:15px;line-height:1.5}
+.gbtn{min-height:52px;padding:0 28px;border-radius:999px;background:#fff;color:#111;border:0;font-weight:700;font-size:16px;cursor:pointer;margin-top:6px}
+.gbtn:disabled{opacity:.5;cursor:default}
+.gmsg{min-height:22px;font-size:14px!important}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="tabs" aria-label="Secciones">
+    <a class="tab" href="#hoy" data-view="hoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Hoy</a>
+    <a class="tab" href="#foco" data-view="foco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 14.5 15.5"/><line x1="10" y1="2" x2="14" y2="2"/></svg>Foco</a>
+    <a class="tab" href="#bosque" data-view="bosque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 20.5 7 20.5 17 12 22 3.5 17 3.5 7"/><path d="M12 16v-5"/><circle cx="12" cy="9" r="2.5"/></svg>Bosque</a>
+    <a class="tab" href="#areas" data-view="areas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>Áreas</a>
+    <a class="tab" href="#cuentas" data-view="cuentas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Cuentas</a>
+  </nav>
+
+  <main class="views">
+    <!-- HOY -->
+    <section class="view" id="v-hoy" hidden>
+      <div class="page">
+        <header><p class="eyebrow" id="hoyDate"></p><h1>Hoy</h1></header>
+        <div class="card summary">
+          <svg class="hexi" width="44" height="48" viewBox="0 0 44 48" aria-hidden="true"><polygon points="22 2 41 13 41 35 22 46 3 35 3 13" fill="#5a3f2a" stroke="#7FB069" stroke-width="3"/><circle cx="22" cy="20" r="10" fill="#4f8a3c"/><rect x="20" y="26" width="4" height="12" rx="1" fill="#6b4a32"/></svg>
+          <div class="grow"><p class="t1" id="hoySummary"></p><p class="t2" id="hoySub"></p></div>
+        </div>
+        <section style="display:flex;flex-direction:column;gap:10px">
+          <h2>Empieza un pomodoro</h2>
+          <div class="card list" id="hoyTasks"></div>
+        </section>
+        <section style="display:flex;flex-direction:column;gap:10px">
+          <h2>Agenda</h2>
+          <div class="card"><p class="note" style="border:0">Tus calendarios (Google, Apple y Outlook) aparecerán aquí cuando los conectemos, en la siguiente fase.</p></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- FOCO -->
+    <section class="view" id="v-foco" hidden>
+      <div class="focus">
+        <button class="ftask" type="button" id="fWhat" aria-label="Cambiar proyecto y tarea"><i id="fWhatDot"></i><span><b id="fWhatT"></b> <span id="fWhatP"></span></span></button>
+        <div class="fclock" id="fClock" role="timer" aria-live="off" title="Toca para pantalla completa"></div>
+        <div class="dots" id="fDots" aria-label="Ciclos completados"></div>
+        <div class="fbar">
+          <button class="iconbtn" type="button" id="fReset" aria-label="Terminar árbol"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button>
+          <button class="play" type="button" id="fStart" aria-label="Iniciar"></button>
+          <button class="iconbtn" type="button" id="fOpenSet" aria-label="Ajustes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2.4" fill="#000"/><circle cx="15" cy="17" r="2.4" fill="#000"/></svg></button>
+        </div>
+        <p class="fhint" id="fGoal"></p>
+      </div>
+      <div class="sheetwrap" id="setSheet" hidden>
+        <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+          <div class="drawhead"><h2 id="setTitle">Ajustes</h2><button class="btn" type="button" id="setClose">Listo</button></div>
+          <section><h3>Qué vas a hacer</h3>
+            <div class="pair"><label class="field">Proyecto<select id="fProject"></select></label><label class="field">Tarea (nombre del árbol)<input id="fTask" type="text" value="" placeholder="¿En qué vas a trabajar?" maxlength="80"></label></div></section>
+          <section><h3>Tiempos</h3><div class="card" id="fSettings"></div></section>
+          <section class="ckset"><h3>Reloj</h3>
+            <div class="faces" id="ckFaces" role="group" aria-label="Tipo de reloj"></div>
+            <div class="opts">
+              <div class="swatches" id="ckColors" role="group" aria-label="Color del reloj"></div>
+              <label class="range">Brillo <input type="range" id="ckBright" min="25" max="100" step="5"><output id="ckBrightOut"></output></label>
+            </div>
+            <label class="toggle"><input type="checkbox" id="ckSecs"> Mostrar segundos</label>
+            <label class="toggle"><input type="checkbox" id="ckAuto"> Pantalla completa al iniciar</label>
+            <p class="t2">Fondo negro puro: en pantallas OLED esos píxeles van apagados. En pantalla completa el reloj se mueve unos píxeles cada minuto para no marcar la pantalla.</p></section>
+          <div class="actions" style="justify-content:flex-start"><button class="btn" type="button" id="fZen">Abrir pantalla completa</button><button class="btn" type="button" id="fDemo">Completar ciclo (demo)</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOSQUE -->
+    <section class="view view-forest" id="v-bosque" hidden>
+      <canvas id="scene" aria-label="Bosque 3D en celdas de panal"></canvas>
+      <div class="hud">
+        <div class="brand">
+          <div><h1>Mi bosque</h1><p id="syncLine">Conectando…</p></div>
+          <div class="seg" role="group" aria-label="Nivel de zoom" id="lod">
+            <button type="button" data-lod="0">Árboles</button>
+            <button type="button" data-lod="1">Proyectos</button>
+            <button type="button" data-lod="2">Áreas</button>
+          </div>
+          <div class="seg" role="group" aria-label="Escenario" id="themeSeg">
+            <button type="button" data-theme-id="pradera">Pradera</button>
+            <button type="button" data-theme-id="espacio">Espacio</button>
+            <button type="button" data-theme-id="ciudad">Ciudad</button>
+            <button type="button" data-theme-id="desierto">Desierto</button>
+          </div>
+        </div>
+        <details class="panel" id="panel" open>
+          <summary><span id="lead">Has cultivado <strong>28 árboles</strong> en todo tu bosque</span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
+          <div class="panel-body">
+            <div><p class="label" id="areaLabel">Área</p><div class="chips" id="areaChips" role="group" aria-labelledby="areaLabel"></div></div>
+            <div id="projWrap" hidden><p class="label" id="projLabel">Proyecto</p><div class="chips" id="projChips" role="group" aria-labelledby="projLabel"></div></div>
+            <div style="display:flex;flex-direction:column;gap:10px" aria-live="polite">
+              <p class="big"><span id="ha">0,07</span><span class="unit">hectáreas</span></p>
+              <dl class="facts">
+                <div><dt>Superficie</dt><dd id="m2">700 m²</dd></div>
+                <div><dt>Horas de foco</dt><dd id="hrs">56 h</dd></div>
+                <div><dt>Cancha de fútbol</dt><dd id="pitch">9,8 %</dd></div>
+                <div><dt>CO₂ al año*</dt><dd id="co2">616 kg</dd></div>
+              </dl>
+              <p class="foot">Solo hay celdas donde hay árbol. Cada árbol ocupa 5 × 5 m, como en un huerto frutal (400 árboles por hectárea). Cancha: 105 × 68 m. *Si fueran árboles adultos reales, unos 22 kg de CO₂ cada uno.</p>
+            </div>
+            <label class="toggle"><input type="checkbox" id="names" checked> Mostrar nombres</label>
+          </div>
+        </details>
+        <div class="empty" id="emptyCard" hidden><h2 id="emptyTitle">Tu bosque está vacío</h2><p id="emptyText"></p><div class="actions" style="justify-content:flex-start"><a class="btn primary" href="#foco" style="display:inline-flex;align-items:center;text-decoration:none">Empezar a enfocar</a><button class="btn" type="button" id="demoBtn">Ver un bosque de ejemplo</button></div></div>
+        <div id="tags"></div>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <div id="loading">Plantando tu bosque…</div>
+    </section>
+
+    <!-- ÁREAS -->
+    <section class="view" id="v-areas" hidden>
+      <div class="page">
+        <header><p class="eyebrow">Nombre, color del contorno y tipo de árbol de cada proyecto</p><h1>Áreas</h1></header>
+        <div id="areaList" style="display:flex;flex-direction:column;gap:14px"></div>
+      </div>
+    </section>
+
+    <!-- CUENTAS -->
+    <section class="view" id="v-cuentas" hidden>
+      <div class="page">
+        <header><p class="eyebrow">Tus datos y conexiones</p><h1>Cuentas</h1></header>
+        <div class="card list">
+          <div class="row" id="acctRow" hidden><span class="bar" style="background:#fff"></span><div class="grow"><p class="t1">Tu cuenta de Google</p><p class="t2" id="acctName"></p></div><button class="btn" type="button" id="signOutBtn">Cerrar sesión</button></div>
+          <div class="row"><span class="bar" style="background:var(--leaf)"></span><div class="grow"><p class="t1">Sincronización entre dispositivos</p><p class="t2" id="syncText">Conectando…</p></div><span class="pill" id="syncPill" style="color:var(--muted)">…</span></div>
+        </div>
+        <p class="t2" style="margin:0;line-height:1.5">Tus áreas, proyectos, árboles y ajustes se guardan en tu propia base de datos de Google (Firebase), en una carpeta que solo tu cuenta puede leer y escribir. Quien abra esta web sin tu cuenta solo ve la pantalla de entrada. El código público de la app no contiene ningún dato tuyo. Al cerrar sesión se borra la copia guardada en este dispositivo.</p>
+        <h2>Calendarios</h2>
+        <div class="card list">
+          <div class="row"><span class="bar" style="background:#3A6FD8"></span><div class="grow"><p class="t1">Google Calendar y Tasks</p><p class="t2">Se leerá desde tu navegador; los eventos no se guardan.</p></div><span class="pill" style="color:var(--muted)">Próximamente</span></div>
+          <div class="row"><span class="bar" style="background:#d9d4c4"></span><div class="grow"><p class="t1">Apple iCloud</p><p class="t2">Con contraseña específica de app.</p></div><span class="pill" style="color:var(--muted)">Próximamente</span></div>
+          <div class="row"><span class="bar" style="background:#E8812A"></span><div class="grow"><p class="t1">Calendario del trabajo (Outlook)</p><p class="t2">Si tu empresa bloquea la conexión, se usa el enlace ICS privado.</p></div><span class="pill" style="color:var(--muted)">Próximamente</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <div class="zen" id="zen" hidden>
+    <div class="zen-stage" id="zenStage"><div class="zen-face" id="zenFace" role="timer" aria-live="off"></div><p class="zen-meta" id="zenMeta"></p></div>
+    <div class="zen-ctl"><button type="button" id="zPause">Pausar</button><button type="button" id="zEnd">Terminar árbol</button><button type="button" id="zExit">Salir</button></div>
+  </div>
+  <div class="modal" id="guard" hidden role="dialog" aria-modal="true" aria-labelledby="gTitle">
+    <div class="sheet">
+      <svg width="64" height="70" viewBox="0 0 64 70" aria-hidden="true"><polygon points="32 3 60 19 60 51 32 67 4 51 4 19" fill="#4a3324" stroke="#8a7f70" stroke-width="3"/><path d="M32 52V30M32 38l-9-8M32 34l8-9M23 30l-3-6M40 25l4-5M32 30l-2-8" stroke="#b7aa98" stroke-width="3" stroke-linecap="round" fill="none"/></svg>
+      <h2 id="gTitle">¿Seguro que quieres matar este árbol?</h2>
+      <p id="gText"></p>
+      <div class="gacts">
+        <button class="btn primary" type="button" id="gStay">Seguir enfocado</button>
+        <button class="btn" type="button" id="gDone">Ya terminé la tarea</button>
+        <button class="btn danger" type="button" id="gQuit">Rendirme</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="gate" id="gate" hidden>
+  <div class="gate-in">
+    <svg width="92" height="100" viewBox="0 0 46 52" aria-hidden="true"><polygon points="23 3 43 14.5 43 37.5 23 49 3 37.5 3 14.5" fill="#3b2a1d" stroke="#EBC872" stroke-width="2.5"/><circle cx="23" cy="21" r="9.5" fill="#4f8a3c"/><circle cx="18.5" cy="19" r="1.6" fill="#c4262c"/><circle cx="26.5" cy="23.5" r="1.6" fill="#c4262c"/><rect x="21.6" y="27" width="2.8" height="12" rx="1" fill="#6b4a32"/></svg>
+    <h1>Bosque</h1>
+    <p>Cada pomodoro completo planta un árbol. Tus datos son privados: solo tu cuenta de Google puede verlos.</p>
+    <button class="gbtn" type="button" id="gSignIn">Entrar con Google</button>
+    <p class="gmsg" id="gMsg" role="status"></p>
+  </div>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

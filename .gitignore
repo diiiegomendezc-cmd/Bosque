@@ -1,0 +1,8 @@
+node_modules/
+*.log
+.firebase/
+.env
+.env.*
+# Nunca subir copias o exportaciones de datos personales
+*.json.bak
+export-*.json
