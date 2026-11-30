@@ -8,11 +8,11 @@ await build({ entryPoints: ['src/main.js'], bundle: true, format: 'esm', minify:
 const css = readFileSync('src/app.css', 'utf8'), markup = readFileSync('src/markup.html', 'utf8');
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' https://apis.google.com https://accounts.google.com",
-  "style-src 'self' 'unsafe-inline' https://accounts.google.com",
+  "script-src 'self' https://apis.google.com",
+  "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data: blob:",
-  "connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com https://accounts.google.com https://tasks.googleapis.com http://localhost:9099 http://localhost:8080 ws://localhost:8080",
+  "connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com https://tasks.googleapis.com https://oauth2.googleapis.com http://localhost:9099 http://localhost:8080 ws://localhost:8080",
   "frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com http://localhost:9099",
   "worker-src 'self'", "manifest-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'none'"
 ].join('; ');

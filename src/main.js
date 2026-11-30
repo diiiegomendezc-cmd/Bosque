@@ -84,7 +84,7 @@ const canvas = $('scene'), loadingEl = $('loading');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
 catch (e) { loadingEl.textContent = 'Tu navegador no pudo iniciar los gráficos 3D (WebGL).'; throw e; }
-renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.3 : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -96,7 +96,7 @@ controls.target.set(0, 1, 0); camera.position.set(0, small ? 120 : 92, small ? 9
 
 const sky = new Sky(); sky.scale.setScalar(4500); scene.add(sky);
 const sun = new THREE.DirectionalLight(0xffeccc, 3.3); sun.castShadow = true;
-sun.shadow.mapSize.set(small ? 2048 : 4096, small ? 2048 : 4096);
+sun.shadow.mapSize.set(small ? 1024 : 4096, small ? 1024 : 4096);
 Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 70, bottom: -70, near: 10, far: 360 });
 sun.shadow.bias = -.0004; sun.shadow.normalBias = .05; scene.add(sun, sun.target);
 const hemi = new THREE.HemisphereLight(0xcfe0f5, 0x4a5426, .45); scene.add(hemi);
@@ -341,7 +341,7 @@ function buildSurround(){
   if (theme === 'pradera') {
     const gA = new THREE.Color('#3f5a22'), gB = new THREE.Color('#71803a'), far = new THREE.Color('#566b3a');
     groundMesh(small ? 180 : 260, (x, z, c) => { c.lerpColors(gA, gB, fbm(x*.06, z*.06)); c.lerp(far, smooth(70, 220, Math.hypot(x, z))*.6); }, new THREE.MeshStandardMaterial({ map: grassTex(), roughness: 1, envMapIntensity: .5 }));
-    grass(small ? 30000 : 90000, 30);
+    grass(small ? 14000 : 90000, 30);
     instances(bushGeo(), new THREE.MeshStandardMaterial({ color: 0x2f4a26, roughness: 1, envMapIntensity: .4 }), ring(rng32(11), 800, R0 + 175, R0 + 345, (x, z, r) => { const k = 4 + r()*6;
       return { x, y: groundH(x, z) - .5, z, sx: k*(.8+r()*.4), sy: k*(1.1+r()*.6), sz: k*(.8+r()*.4), ry: r()*6.28, c: new THREE.Color().setHSL(.26 + r()*.06, .35 + r()*.15, .18 + r()*.1) }; }));
   }
@@ -359,7 +359,7 @@ function buildSurround(){
   if (theme === 'ciudad') {
     const aG = new THREE.Color('#8a8c88'), aD = new THREE.Color('#5d605c'), mossG = new THREE.Color('#4f6a2e');
     groundMesh(small ? 140 : 200, (x, z, c) => { c.lerpColors(aG, aD, fbm(x*.04, z*.04)); c.lerp(mossG, (1 - smooth(4, 46, distForest(x, z, true)))*.85); }, new THREE.MeshStandardMaterial({ map: asphaltTex(), roughness: .96, envMapIntensity: .4 }));
-    grass(small ? 30000 : 80000, 60, (x, z) => .12 + (1 - smooth(2, 26, distForest(x, z)))*.88);
+    grass(small ? 14000 : 80000, 60, (x, z) => .12 + (1 - smooth(2, 26, distForest(x, z)))*.88);
     const rr = rng32(73), BLOCK = 34, LOT = 22, boxes = [], ivy = [], cars = [], rubble = [];
     const C0 = new THREE.Color('#ffffff'), C1 = new THREE.Color(), mossC = new THREE.Color('#5d7f35'), slabs = [], beams = [], moss = [];
     const mossCol = () => new THREE.Color().setHSL(.18 + rr()*.1, .45, .08 + rr()*.06);
@@ -441,7 +441,7 @@ function applyTheme(name, skipSurround){
   hemi.color.set(P.hemi[0]); hemi.groundColor.set(P.hemi[1]); hemi.intensity = P.hemi[2]; rim.intensity = space ? 1.6 : 0;
   renderer.toneMappingExposure = P.exp; spaceFx.visible = space; if (rockMesh) rockMesh.visible = space;
   controls.maxPolarAngle = space ? 2.5 : 1.38; world.position.set(0, 0, 0); world.rotation.set(0, 0, 0);
-  if (!skipSurround) buildSurround();
+  if (!skipSurround) { if (!$('v-bosque').hidden) buildSurround(); else forestDirty = true; }
   document.querySelectorAll('#themeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.themeId === name ? 'true' : 'false'));
 }
 document.querySelectorAll('#themeSeg button').forEach(b => b.addEventListener('click', () => { if (b.dataset.themeId !== theme) { applyTheme(b.dataset.themeId); savePrefs(); } }));
@@ -459,7 +459,7 @@ function renderAreaChips(){
 }
 const inScope = (t) => (!state.area || t.area === state.area) && (!state.project || t.project === state.project);
 function updateStats(){
-  const scoped = trees.filter(inScope), alive = scoped.filter(t => !t.dead), dead = scoped.length - alive.length;
+  const scoped = currentRecs().map(r => { const p = allProjects.find(x => x.id === r.pid); return p && { area: p.area, project: p, dead: !!r.dead, young: r.young ?? 1, hours: r.hours || 0 }; }).filter(Boolean).filter(inScope), alive = scoped.filter(t => !t.dead), dead = scoped.length - alive.length;
   const n = scoped.length, m2 = n*25, ha = m2/10000, pitch = m2/7140, hrs = scoped.reduce((s, t) => s + t.hours, 0);
   const scope = state.project ? `${state.project.name} (${state.area.name})` : state.area ? state.area.name : 'todo tu bosque';
   if (showingDemo()) $('lead').replaceChildren('Bosque de ', Object.assign(document.createElement('strong'), { textContent: 'ejemplo' }), ` con ${plural(n, 'árbol', 'árboles')}. No se guarda: tus árboles reales aparecerán aquí.`);
@@ -522,9 +522,9 @@ function frame(){
 
 /* ================= Navegación entre secciones ================= */
 const VIEWS = ['hoy','foco','bosque','areas','cuentas'];
-function route(){ const name = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'bosque';
+function route(){ const name = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'hoy';
   VIEWS.forEach(n => { $('v-' + n).hidden = n !== name; }); document.querySelectorAll('.tab').forEach(t => { t.toggleAttribute('aria-current', false); if (t.dataset.view === name) t.setAttribute('aria-current', 'page'); });
-  if (name === 'bosque') { resize(); clock.getDelta(); renderer.setAnimationLoop(frame); } else renderer.setAnimationLoop(null);
+  if (name === 'bosque') { if (forestDirty) rebuild3D(); resize(); clock.getDelta(); renderer.setAnimationLoop(frame); } else renderer.setAnimationLoop(null);
   if (name === 'areas') renderAreas(); if (name === 'foco') { mainSvg = ''; renderFocus(); } if (name === 'hoy') gLoad(false); }
 addEventListener('hashchange', route);
 function toast(msg){ const el = $('toast'); el.textContent = msg; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 4200); }
@@ -547,7 +547,8 @@ function renderHoy(){
 }
 
 /* ================= Foco (pomodoro) ================= */
-const F = { work: 25, rest: 5, cycles: 4, phase: 'work', done: 0, remaining: 25*60, running: false, last: 0, pid: '', strict: store.get('bp-strict', true) };
+let booted = false;
+const F = { endsAt: 0, work: 25, rest: 5, cycles: 4, phase: 'work', done: 0, remaining: 25*60, running: false, last: 0, pid: '', strict: store.get('bp-strict', true) };
 function renderProjectSelect(){ const sel = $('fProject'), cur = sel.value || F.pid;
   sel.replaceChildren(...DATA.map(a => { const og = document.createElement('optgroup'); og.label = a.name; og.append(...a.projects.map(p => Object.assign(document.createElement('option'), { value: p.id, textContent: p.name }))); return og; }));
   if (allProjects.some(p => p.id === cur)) sel.value = cur; else if (allProjects[0]) sel.value = allProjects[0].id;
@@ -563,12 +564,24 @@ SETTINGS.forEach(([key, label, unit, step, min, max]) => { const row = document.
   lab.append(cb, 'Modo estricto: si sales de la app más de 10 s mientras trabajas, te pregunto si quieres matar el árbol. En el descanso puedes salir.'); $('fSettings').appendChild(lab); }
 const note = Object.assign(document.createElement('p'), { className: 'note' }); note.id = 'fTotal'; $('fSettings').appendChild(note);
 const workTotal = () => F.work*60;
-const progress = () => Math.min(1, (F.done + (F.phase === 'work' ? 1 - F.remaining/workTotal() : 0))/F.cycles);
+const progress = () => Math.min(1, Math.max(0, (F.done + (F.phase === 'work' ? 1 - Math.max(0, F.remaining)/workTotal() : 0))/F.cycles));
 const inProgress = () => F.phase === 'work' && (F.running || F.remaining < workTotal() || F.done > 0);
-function resetFocus(){ F.phase = 'work'; F.done = 0; F.remaining = workTotal(); F.running = false; F.pid = $('fProject').value; renderFocus(); }
+function resetFocus(){ F.phase = 'work'; F.done = 0; F.remaining = workTotal(); F.running = false; F.endsAt = 0; F.pid = $('fProject').value; saveTimer(); renderFocus(); }
+const TIMER_KEY = () => 'bp-timer:' + (sync.uid || 'guest');
+function saveTimer(){ if (!booted) return; store.set(TIMER_KEY(), { phase: F.phase, done: F.done, remaining: F.remaining, running: F.running, endsAt: F.endsAt, pid: F.pid, task: $('fTask').value, work: F.work, rest: F.rest, cycles: F.cycles }); }
+function toggleRun(){ if (F.running) { F.remaining = Math.max(0, (F.endsAt - Date.now())/1000); F.running = false; } else { F.running = true; F.endsAt = Date.now() + F.remaining*1000; }
+  saveTimer(); renderFocus(); }
+/* Recupera un pomodoro que estaba en marcha al cerrar o recargar la app. Devuelve true si había uno. */
+function restoreTimer(){ const t = store.get(TIMER_KEY(), null); if (!t || typeof t !== 'object' || t.work !== F.work || t.rest !== F.rest || t.cycles !== F.cycles) return false;
+  if (!(t.done > 0 || t.running || t.remaining < F.work*60 - 1)) return false;
+  Object.assign(F, { phase: t.phase === 'rest' ? 'rest' : 'work', done: t.done | 0, remaining: +t.remaining || workTotal(), running: !!t.running, endsAt: +t.endsAt || 0 });
+  if (allProjects.some(p => p.id === t.pid)) { $('fProject').value = t.pid; F.pid = t.pid; } if (typeof t.task === 'string') $('fTask').value = t.task;
+  let guardLoop = 0; while (F.running && F.endsAt <= Date.now() && guardLoop++ < 40) finishPhase(F.endsAt);
+  if (F.running) F.remaining = (F.endsAt - Date.now())/1000; renderFocus(); return true; }
 function plantFromFocus(kind){
   closeZen();
   const p = allProjects.find(x => x.id === F.pid), name = $('fTask').value.trim() || 'Tarea sin nombre', pr = kind === 'full' ? 1 : progress();
+  if (F.running) F.remaining = Math.max(0, (F.endsAt - Date.now())/1000);
   const workedH = (F.done*F.work + (F.phase === 'work' ? F.work - F.remaining/60 : 0))/60;
   if (!p) { toast('Crea un proyecto en Áreas para poder plantar.'); resetFocus(); return; }
   const rec = { id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), pid: p.id, task: name, at: Date.now(), dead: kind === 'dead', young: kind === 'young' ? Math.round(Math.max(.1, pr)*100)/100 : 1, hours: Math.round((kind === 'dead' ? 0 : kind === 'full' ? F.cycles*F.work/60 : workedH)*100)/100 };
@@ -577,10 +590,11 @@ function plantFromFocus(kind){
   toast(kind === 'dead' ? `El árbol «${name}» se secó. Queda en ${p.name} como recordatorio.` : kind === 'young' ? `Árbol joven «${name}» en ${p.name} (${Math.round(pr*100)} % del objetivo).` : `Nuevo árbol «${name}» en ${p.name}.`);
   location.hash = '#bosque'; if (t && t.cell) setTimeout(() => flyTo(t.cell.x, t.cell.z, 22), 80);
 }
-function finishPhase(){
+function finishPhase(at){ const t0 = at || Date.now();
   if (F.phase === 'work') { F.done++; if (F.done >= F.cycles) { plantFromFocus('full'); return; } F.phase = 'rest'; F.remaining = F.rest*60; }
   else { F.phase = 'work'; F.remaining = workTotal(); }
-  renderFocus(); }
+  if (F.running) { F.endsAt = t0 + F.remaining*1000; F.remaining = (F.endsAt - Date.now())/1000; }
+  saveTimer(); renderFocus(); }
 const PLAY_SVG = '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
 const PAUSE_SVG = '<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg>';
 let mainSvg = '';
@@ -590,43 +604,48 @@ function renderFocus(){
   $('fDots').replaceChildren(...Array.from({ length: F.cycles }, (_, i) => { const s = document.createElement('span'); if (i < F.done) s.className = 'on'; else if (i === F.done && F.phase === 'work') s.className = 'now'; return s; }));
   const st = $('fStart'); const want = F.running ? 'pause' : 'play'; if (st.dataset.icon !== want) { st.innerHTML = F.running ? PAUSE_SVG : PLAY_SVG; st.dataset.icon = want; }
   st.setAttribute('aria-label', F.running ? 'Pausar' : (F.remaining < total || F.done ? 'Continuar' : 'Iniciar'));
-  $('fReset').style.visibility = inProgress() ? 'visible' : 'hidden';
+  $('fReset').parentElement.style.visibility = inProgress() ? 'visible' : 'hidden'; $('fStartLab').textContent = F.running ? 'Pausar' : (F.remaining < total || F.done ? 'Continuar' : 'Iniciar');
   const p = allProjects.find(x => x.id === F.pid) || allProjects.find(x => x.id === $('fProject').value);
   $('fWhatT').textContent = $('fTask').value.trim() || 'Tarea sin nombre'; $('fWhatP').textContent = p ? '· ' + p.name : ''; $('fWhatDot').style.background = p ? p.area.color : 'transparent';
   const mins = F.cycles*(F.work + F.rest), h = Math.floor(mins/60), m = mins%60; const tl = (h ? h + ' h' : '') + (h && m ? ' ' : '') + (m ? m + ' min' : '');
   $('fGoal').textContent = F.phase === 'rest' ? `Descanso · ciclo ${F.done} de ${F.cycles} hecho` : `Ciclo ${Math.min(F.done + 1, F.cycles)} de ${F.cycles} · ${F.cycles} ciclos (${tl}) y nace un árbol`;
   document.querySelectorAll('#fSettings .step').forEach(r => { r.querySelector('output').textContent = F[r.dataset.key] + r.dataset.unit; });
   $('fTotal').textContent = `1 árbol = ${F.cycles} × (${F.work} + ${F.rest} min) = ${tl}`; renderZen(); }
-$('fStart').addEventListener('click', () => { F.running = !F.running; F.last = performance.now(); renderFocus(); if (F.running && CK.auto) openZen(); });
+$('fStart').addEventListener('click', () => { toggleRun(); if (F.running && CK.auto) openZen(); });
 $('fDemo').addEventListener('click', () => { closeSet(); if (F.phase === 'rest') { F.phase = 'work'; } finishPhase(); if (F.phase === 'rest') { F.phase = 'work'; F.remaining = workTotal(); renderFocus(); } });
-setInterval(() => { if (!F.running) return; const now = performance.now(); F.remaining -= (now - F.last)/1000; F.last = now; if (F.remaining <= 0) finishPhase(); else renderFocus(); }, 250);
+setInterval(() => { if (!F.running) return; F.remaining = (F.endsAt - Date.now())/1000; if (F.remaining <= 0) finishPhase(F.endsAt); else renderFocus(); }, 250);
 
 /* ---------- ¿Seguro que quieres matar este árbol? ---------- */
 const guardEl = $('guard'); let guardReason = null;
 function fmtDur(s){ s = Math.round(s); const m = Math.floor(s/60), r = s%60; return m ? `${m} min${r ? ' ' + r + ' s' : ''}` : `${r} s`; }
-function guard(reason, away){ guardReason = reason; const pct = Math.round(progress()*100);
+function guard(reason, away){ if (!guardEl.hidden && reason === 'away' && guardReason === 'away') return; guardReason = reason; const pct = Math.round(progress()*100);
   const lead = reason === 'away' ? `Saliste de la app ${fmtDur(away)} durante el foco. ` : reason === 'project' ? 'Cambiar de proyecto suelta el árbol que está creciendo. ' : '';
   $('gText').textContent = `${lead}Vas en el ciclo ${Math.min(F.done + 1, F.cycles)} de ${F.cycles} (${pct} %). Si terminaste la tarea, planto un árbol joven de ese tamaño. Si te rindes, en su celda quedará un árbol seco.`;
   guardEl.hidden = false; $('gStay').focus(); }
 function closeGuard(){ guardEl.hidden = true; guardReason = null; }
 $('gStay').addEventListener('click', () => { if (guardReason === 'project') $('fProject').value = F.pid; closeGuard(); });
+guardEl.addEventListener('click', (e) => { if (e.target === guardEl) $('gStay').click(); });
 $('gDone').addEventListener('click', () => { closeGuard(); plantFromFocus('young'); });
 $('gQuit').addEventListener('click', () => { closeGuard(); plantFromFocus('dead'); });
 guardEl.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('gStay').click(); });
 $('fReset').addEventListener('click', () => { if (inProgress()) guard('reset'); else resetFocus(); });
 $('fClock').addEventListener('click', openZen);
-$('fTask').addEventListener('input', renderFocus);
+$('fTask').addEventListener('input', renderFocus); $('fTask').addEventListener('change', saveTimer);
 const openSet = () => { $('setSheet').hidden = false; $('setClose').focus(); }, closeSet = () => { $('setSheet').hidden = true; mainSvg = ''; renderFocus(); };
 $('fOpenSet').addEventListener('click', openSet); $('fWhat').addEventListener('click', openSet); $('setClose').addEventListener('click', closeSet);
 $('setSheet').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeSet(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('setSheet').hidden && guardEl.hidden) closeSet(); });
 new ResizeObserver(() => { mainSvg = ''; if (!$('v-foco').hidden) renderFocus(); }).observe($('fClock'));
 $('fProject').addEventListener('change', () => { if (inProgress()) guard('project'); else resetFocus(); });
-let hiddenAt = 0;
+/* Modo estricto: si sales más de 60 s mientras trabajas, al volver te pregunta qué hacer con el árbol */
+const GRACE = 60; let hiddenAt = 0;
+const markSeen = () => { try { localStorage.setItem('bp-seen', String(Date.now())); } catch (e) {} };
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (F.strict && F.running && F.phase === 'work') hiddenAt = performance.now(); return; }
-  if (!hiddenAt) return; const away = (performance.now() - hiddenAt)/1000; hiddenAt = 0;
-  if (away > 10 && F.running && F.phase === 'work') { location.hash = '#foco'; guard('away', away); } });
+  if (document.hidden) { markSeen(); if (F.strict && F.running && F.phase === 'work') hiddenAt = Date.now(); return; }
+  if (zenOpen) showUI(); if (F.running) { F.remaining = (F.endsAt - Date.now())/1000; if (F.remaining <= 0) finishPhase(F.endsAt); else renderFocus(); }
+  if (!hiddenAt) return; const away = (Date.now() - hiddenAt)/1000; hiddenAt = 0;
+  if (away > GRACE && F.running && F.phase === 'work') guard('away', away); });
+addEventListener('pagehide', markSeen);
 addEventListener('beforeunload', (e) => { if (F.strict && F.running && F.phase === 'work') { e.preventDefault(); e.returnValue = ''; } });
 
 
@@ -719,7 +738,7 @@ $('ckAuto').addEventListener('change', (e) => { CK.auto = e.target.checked; save
 const zen = $('zen'); let zenOpen = false, lastSvg = '', uiTimer = 0, shiftTimer = 0, wakeLock = null;
 async function requestWake(){ try { wakeLock = navigator.wakeLock ? await navigator.wakeLock.request('screen') : null; } catch (e) { wakeLock = null; } }
 function showUI(){ zen.classList.add('ui'); clearTimeout(uiTimer); uiTimer = setTimeout(() => { if (F.running) zen.classList.remove('ui'); }, 3500); }
-function openZen(){ if (zenOpen) return; zenOpen = true; zen.hidden = false; lastSvg = ''; showUI();
+function openZen(){ if (zenOpen) return; zenOpen = true; zen.hidden = false; lastSvg = ''; showUI(); $('zHint').hidden = false; clearTimeout(openZen.h); openZen.h = setTimeout(() => { $('zHint').hidden = true; }, 9000);
   try { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } catch (e) {}
   requestWake(); shiftTimer = setInterval(() => { $('zenStage').style.transform = `translate(${Math.round((Math.random()-.5)*16)}px, ${Math.round((Math.random()-.5)*16)}px)`; }, 60000); renderZen(); }
 function closeZen(){ if (!zenOpen) return; zenOpen = false; zen.hidden = true; clearInterval(shiftTimer); clearTimeout(uiTimer);
@@ -735,9 +754,9 @@ zen.addEventListener('pointerdown', showUI); zen.addEventListener('pointermove',
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && zenOpen) closeZen(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && zenOpen && guardEl.hidden) closeZen(); });
 addEventListener('resize', () => { lastSvg = ''; renderZen(); });
-$('zPause').addEventListener('click', () => { F.running = !F.running; F.last = performance.now(); renderFocus(); showUI(); });
+$('zPause').addEventListener('click', () => { toggleRun(); showUI(); });
 $('zEnd').addEventListener('click', () => { if (inProgress()) guard('reset'); });
-$('zExit').addEventListener('click', closeZen);
+$('zExit').addEventListener('click', closeZen); $('zX').addEventListener('click', (e) => { e.stopPropagation(); closeZen(); });
 $('fZen').addEventListener('click', () => { closeSet(); openZen(); });
 
 /* ================= Áreas: nombre, color y tipo de árbol ================= */
@@ -814,15 +833,19 @@ const showingDemo = () => !ST.trees.length && ST.demo;
 function demoRecs(){ const r = rng32(99), names = ['Revisión', 'Borrador', 'Lectura', 'Repaso', 'Informe', 'Ideas', 'Práctica', 'Plan', 'Notas'], out = []; let k = 0;
   allProjects.forEach(p => { const n = 4 + Math.floor(r()*9); for (let i=0;i<n;i++) out.push({ id: 'demo' + (k++), pid: p.id, task: names[Math.floor(r()*names.length)] + ' ' + (i + 1), at: Date.now() - (n - i)*86400000, dead: r() < .06, young: r() < .12 ? .5 : 1, hours: 2, demo: true }); });
   return out; }
-function updateEmpty(){ const el = $('emptyCard'); if (ST.trees.length) { el.hidden = true; return; } el.hidden = false;
+function updateEmpty(){ const el = $('emptyCard'); if (ST.trees.length || (store.get('bp-empty-off', false) && !ST.demo)) { el.hidden = true; return; } el.hidden = false;
   $('emptyTitle').textContent = ST.demo ? 'Esto es un bosque de ejemplo' : 'Tu bosque está vacío';
   $('emptyText').textContent = ST.demo ? 'No se guarda. Cuando completes tu primer pomodoro, aquí solo quedarán tus árboles reales.' : `Cada ${F.cycles} pomodoros completos nace un árbol con su propia celda. Se guarda solo y lo verás en todos tus dispositivos.`;
   $('demoBtn').textContent = ST.demo ? 'Ocultar el ejemplo' : 'Ver un bosque de ejemplo'; }
+$('emptyX').addEventListener('click', () => { store.set('bp-empty-off', true); ST.demo = false; refreshAll(); });
 $('demoBtn').addEventListener('click', () => { ST.demo = !ST.demo; refreshAll(); const c = scopeCenter(); flyTo(c.x, c.z, ST.demo ? 120 : 70); });
 
+let forestDirty = true, demoCache = null;
+const currentRecs = () => ST.trees.length ? ST.trees : ST.demo ? (demoCache || (demoCache = demoRecs())) : [];
+/* El bosque 3D es lo más pesado: solo se reconstruye cuando la pestaña Bosque está a la vista */
+function rebuild3D(){ forestDirty = false; syncTrees(currentRecs()); rebuildForest(); if (layoutSig() !== surroundSig) buildSurround(); }
 function refreshAll(){
-  syncTrees(ST.trees.length ? ST.trees : ST.demo ? demoRecs() : []);
-  rebuildForest(); if (layoutSig() !== surroundSig) buildSurround();
+  if (!$('v-bosque').hidden) rebuild3D(); else forestDirty = true;
   updateStats(); renderAreaChips(); renderHoy(); updateEmpty(); if (!$('v-areas').hidden) renderAreas(); renderFocus(); }
 let refreshT = 0, structDirty = false;
 function setStructure(areas){
@@ -830,7 +853,7 @@ function setStructure(areas){
   DATA.forEach(a => a.projects.forEach(p => { p.area = a; [p.fruit, p.fruitName] = FRUITS[p.species]; }));
   allProjects = DATA.flatMap(a => a.projects);
   if (state.area) state.area = DATA.find(a => a.id === state.area.id) || null; if (state.project) state.project = allProjects.find(p => p.id === state.project.id) || null;
-  makeLabels(); renderProjectSelect(); }
+  demoCache = null; makeLabels(); renderProjectSelect(); }
 function scheduleRefresh(structChanged){ structDirty = structDirty || structChanged; clearTimeout(refreshT);
   refreshT = setTimeout(() => { if (structDirty) setStructure(ST.areas && ST.areas.length ? ST.areas : DEFAULT_AREAS); structDirty = false; refreshAll(); }, 40); }
 
@@ -872,8 +895,7 @@ const G = { on: false, events: null, tasks: null, calErr: null, taskErr: null, l
 const API_LINK = { calendar: 'https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project=bosque-8c47b', tasks: 'https://console.cloud.google.com/apis/library/tasks.googleapis.com?project=bosque-8c47b' };
 const fmtT = (ms) => new Intl.DateTimeFormat('es', { hour: 'numeric', minute: '2-digit' }).format(new Date(ms));
 const fmtMin = (min) => { min = Math.round(min); const h = Math.floor(min/60), m = min % 60; return (h ? h + ' h' : '') + (h && m ? ' ' : '') + (m || !h ? m + ' min' : ''); };
-function gConnect(){ G.err = ''; renderGoogle();
-  gg.authorize().then(() => { G.on = true; savePrefs(); return gLoad(true); }).catch((e) => { G.err = e.message || 'No se pudo conectar'; renderGoogle(); }); }
+function gConnect(){ G.err = ''; saveTimer(); gg.authorize(sync.email); }
 async function gLoad(force){
   if (!gg.hasToken() || G.busy) return; if (!force && Date.now() - G.loadedAt < 300000) return;
   G.busy = true; G.err = ''; renderGoogle();
@@ -931,6 +953,11 @@ function renderGoogle(){
 $('gConnBtn').addEventListener('click', () => { if (G.on) { gg.disconnect(); G.on = false; G.events = G.tasks = null; G.calErr = G.taskErr = null; savePrefs(); renderGoogle(); } else gConnect(); });
 $('agRefresh').addEventListener('click', () => gLoad(true));
 
+/* Tras entrar: recupera el pomodoro en marcha y, en modo estricto, pregunta si estuviste fuera mucho rato */
+function afterRestore(){ const had = restoreTimer(); if (!had) resetFocus(); booted = true; saveTimer();
+  const seen = +(store.get('bp-seen', 0)) || 0, away = seen ? (Date.now() - seen)/1000 : 0;
+  if (had && F.strict && F.running && F.phase === 'work' && away > GRACE) { location.hash = '#foco'; guard('away', away); } }
+
 /* ================= Entrada con Google ================= */
 const gate = $('gate');
 function showGate(msg, busy){ gate.hidden = false; $('gMsg').textContent = msg || ''; $('gSignIn').disabled = !!busy; $('gSignIn').hidden = !!busy; }
@@ -948,18 +975,21 @@ function enterAs(user){
   LOCAL_KEY = 'bp-local-v1:' + user.uid; sync.uid = user.uid;
   ST.areas = null; ST.trees = []; ST.prefs = {}; loadLocal(); applyPrefsValues();
   if (ST.prefs.theme && THEMES[ST.prefs.theme] && ST.prefs.theme !== theme) applyTheme(ST.prefs.theme);
-  setStructure(ST.areas && ST.areas.length ? ST.areas : DEFAULT_AREAS); resetFocus(); refreshAll(); renderClockCard();
-  $('acctRow').hidden = false; $('acctName').textContent = user.displayName || 'Cuenta de Google';
+  setStructure(ST.areas && ST.areas.length ? ST.areas : DEFAULT_AREAS); afterRestore(); refreshAll(); renderClockCard();
+  $('acctRow').hidden = false; sync.email = user.email || ''; $('acctName').textContent = user.displayName || 'Cuenta de Google';
   gate.hidden = true; setSyncState('connecting'); startCloud(user.uid);
-  renderGoogle(); gg.prepare(user.email || '').then(renderGoogle).catch(() => {}); }
+  if (G_RETURN && G_RETURN.ok) { G.on = true; savePrefs(); }
+  if (G_RETURN && G_RETURN.error && G_RETURN.error !== 'state') toast(G_RETURN.error === 'access_denied' ? 'No diste permiso en Google. Puedes intentarlo de nuevo en Hoy.' : 'Google no pudo conectar: ' + G_RETURN.error);
+  G_RETURN = null; renderGoogle(); if (!$('v-hoy').hidden) gLoad(true); }
 
 /* ================= Arranque ================= */
+let G_RETURN = gg.consumeRedirect(); gg.restoreToken();
 setStructure(DEFAULT_AREAS); resetFocus(); refreshAll(); applyTheme(theme, true); renderClockCard(); route();
 const EMU = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('emu');
 const CONFIG = EMU ? { apiKey: 'demo-key', authDomain: 'localhost', projectId: 'demo-bosque', appId: 'demo' } : FIREBASE_CONFIG;
-if (!CONFIG) { loadLocal(); applyPrefsValues(); setStructure(ST.areas && ST.areas.length ? ST.areas : DEFAULT_AREAS); resetFocus(); refreshAll(); setSyncState('local'); }
+if (!CONFIG) { loadLocal(); applyPrefsValues(); setStructure(ST.areas && ST.areas.length ? ST.areas : DEFAULT_AREAS); afterRestore(); refreshAll(); setSyncState('local'); }
 else {
-  showGate('Comprobando tu sesión…', true);
+  showGate('Comprobando tu sesión…', true); setTimeout(() => { if (!gate.hidden && $('gSignIn').hidden) showGate('Si no avanza, toca Entrar con Google.', false); }, 8000);
   cloud.init(CONFIG, EMU);
   if (EMU) window.__emuSignIn = (email) => cloud.emuSignIn(email);
   let entered = false;

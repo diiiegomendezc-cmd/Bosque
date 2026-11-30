@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com https://accounts.google.com https://tasks.googleapis.com http://localhost:9099 http://localhost:8080 ws://localhost:8080; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com http://localhost:9099; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com https://tasks.googleapis.com https://oauth2.googleapis.com http://localhost:9099 http://localhost:8080 ws://localhost:8080; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com http://localhost:9099; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#000000">
@@ -165,7 +165,7 @@ button,input,select{font:inherit;color:inherit}
 .alabel span{border-bottom:3px solid var(--c);padding-bottom:2px}
 #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--ground);font-family:var(--display);font-size:20px;transition:opacity .6s;z-index:5}
 #loading.done{opacity:0;pointer-events:none}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 86px);background:var(--sun);color:#1d1a10;font-weight:700;padding:12px 18px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.4);z-index:70;max-width:calc(100% - 32px)}
+.toast{pointer-events:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 86px);background:var(--sun);color:#1d1a10;font-weight:700;padding:12px 18px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.4);z-index:70;max-width:calc(100% - 32px)}
 @media (max-width:700px){
   .panel{top:auto;bottom:12px;left:max(12px, env(safe-area-inset-left,0px));right:max(12px, env(safe-area-inset-right,0px));width:auto;max-height:58%}
   .big #ha{font-size:34px}
@@ -287,6 +287,16 @@ details.hint ol{margin:0 16px 8px 34px;padding:0;color:var(--ink);font-size:14px
 details.hint p{margin:0 16px 14px 16px;line-height:1.5}
 details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;border-radius:5px}
 
+.fbtn{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.zen-x{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:48px;height:48px;border-radius:50%;background:#000;border:1px solid #262626;color:#777;font-size:26px;line-height:1;cursor:pointer;z-index:3}
+.zen-x:hover{color:#ddd;border-color:#555}
+.zen-hint{position:absolute;left:0;right:0;top:calc(26px + env(safe-area-inset-top,0px));margin:0;text-align:center;color:#4a4a4a;font-size:13px;pointer-events:none}
+.zen.ui .zen-hint{visibility:hidden}
+.empty{padding-right:56px}
+.empty-x{position:absolute;top:10px;right:10px}
+.btn,.chip,.tab,.iconbtn,.play,.xbtn,.gbtn,.linkbtn,.agcheck,.zen-ctl button,.zen-x{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.btn:active,.iconbtn:active,.play:active,.chip:active,.xbtn:active{transform:scale(.96)}
+
 </style>
 </head>
 <body>
@@ -330,9 +340,9 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
         <div class="fclock" id="fClock" role="timer" aria-live="off" title="Toca para pantalla completa"></div>
         <div class="dots" id="fDots" aria-label="Ciclos completados"></div>
         <div class="fbar">
-          <button class="iconbtn" type="button" id="fReset" aria-label="Terminar árbol"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button>
-          <button class="play" type="button" id="fStart" aria-label="Iniciar"></button>
-          <button class="iconbtn" type="button" id="fOpenSet" aria-label="Ajustes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2.4" fill="#000"/><circle cx="15" cy="17" r="2.4" fill="#000"/></svg></button>
+<div class="fbtn">          <button class="iconbtn" type="button" id="fReset" aria-label="Terminar árbol"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button><span>Terminar</span></div>
+          <div class="fbtn"><button class="play" type="button" id="fStart" aria-label="Iniciar"></button><span id="fStartLab">Iniciar</span></div>
+          <div class="fbtn"><button class="iconbtn" type="button" id="fOpenSet" aria-label="Ajustes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2.4" fill="#000"/><circle cx="15" cy="17" r="2.4" fill="#000"/></svg></button><span>Ajustes</span></div>
         </div>
         <p class="fhint" id="fGoal"></p>
       </div>
@@ -392,7 +402,7 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
             <label class="toggle"><input type="checkbox" id="names" checked> Mostrar nombres</label>
           </div>
         </details>
-        <div class="empty" id="emptyCard" hidden><h2 id="emptyTitle">Tu bosque está vacío</h2><p id="emptyText"></p><div class="actions" style="justify-content:flex-start"><a class="btn primary" href="#foco" style="display:inline-flex;align-items:center;text-decoration:none">Empezar a enfocar</a><button class="btn" type="button" id="demoBtn">Ver un bosque de ejemplo</button></div></div>
+        <div class="empty" id="emptyCard" hidden><button class="xbtn empty-x" type="button" id="emptyX" aria-label="Cerrar este aviso">×</button><h2 id="emptyTitle">Tu bosque está vacío</h2><p id="emptyText"></p><div class="actions" style="justify-content:flex-start"><a class="btn primary" href="#foco" style="display:inline-flex;align-items:center;text-decoration:none">Empezar a enfocar</a><button class="btn" type="button" id="demoBtn">Ver un bosque de ejemplo</button></div></div>
         <div id="tags"></div>
         <div class="tip" id="tip" hidden></div>
       </div>
@@ -431,6 +441,8 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
   </main>
   <div class="toast" id="toast" role="status" hidden></div>
   <div class="zen" id="zen" hidden>
+    <button class="zen-x" type="button" id="zX" aria-label="Salir de pantalla completa">×</button>
+    <p class="zen-hint" id="zHint" hidden>Toca la pantalla para ver los controles</p>
     <div class="zen-stage" id="zenStage"><div class="zen-face" id="zenFace" role="timer" aria-live="off"></div><p class="zen-meta" id="zenMeta"></p></div>
     <div class="zen-ctl"><button type="button" id="zPause">Pausar</button><button type="button" id="zEnd">Terminar árbol</button><button type="button" id="zExit">Salir</button></div>
   </div>

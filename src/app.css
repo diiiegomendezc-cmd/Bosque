@@ -144,7 +144,7 @@ button,input,select{font:inherit;color:inherit}
 .alabel span{border-bottom:3px solid var(--c);padding-bottom:2px}
 #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--ground);font-family:var(--display);font-size:20px;transition:opacity .6s;z-index:5}
 #loading.done{opacity:0;pointer-events:none}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 86px);background:var(--sun);color:#1d1a10;font-weight:700;padding:12px 18px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.4);z-index:70;max-width:calc(100% - 32px)}
+.toast{pointer-events:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 86px);background:var(--sun);color:#1d1a10;font-weight:700;padding:12px 18px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.4);z-index:70;max-width:calc(100% - 32px)}
 @media (max-width:700px){
   .panel{top:auto;bottom:12px;left:max(12px, env(safe-area-inset-left,0px));right:max(12px, env(safe-area-inset-right,0px));width:auto;max-height:58%}
   .big #ha{font-size:34px}
@@ -265,3 +265,13 @@ details.hint summary .bar{align-self:stretch}
 details.hint ol{margin:0 16px 8px 34px;padding:0;color:var(--ink);font-size:14px;line-height:1.55;display:flex;flex-direction:column;gap:6px}
 details.hint p{margin:0 16px 14px 16px;line-height:1.5}
 details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;border-radius:5px}
+
+.fbtn{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.zen-x{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:48px;height:48px;border-radius:50%;background:#000;border:1px solid #262626;color:#777;font-size:26px;line-height:1;cursor:pointer;z-index:3}
+.zen-x:hover{color:#ddd;border-color:#555}
+.zen-hint{position:absolute;left:0;right:0;top:calc(26px + env(safe-area-inset-top,0px));margin:0;text-align:center;color:#4a4a4a;font-size:13px;pointer-events:none}
+.zen.ui .zen-hint{visibility:hidden}
+.empty{padding-right:56px}
+.empty-x{position:absolute;top:10px;right:10px}
+.btn,.chip,.tab,.iconbtn,.play,.xbtn,.gbtn,.linkbtn,.agcheck,.zen-ctl button,.zen-x{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.btn:active,.iconbtn:active,.play:active,.chip:active,.xbtn:active{transform:scale(.96)}

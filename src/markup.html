@@ -38,9 +38,9 @@
         <div class="fclock" id="fClock" role="timer" aria-live="off" title="Toca para pantalla completa"></div>
         <div class="dots" id="fDots" aria-label="Ciclos completados"></div>
         <div class="fbar">
-          <button class="iconbtn" type="button" id="fReset" aria-label="Terminar árbol"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button>
-          <button class="play" type="button" id="fStart" aria-label="Iniciar"></button>
-          <button class="iconbtn" type="button" id="fOpenSet" aria-label="Ajustes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2.4" fill="#000"/><circle cx="15" cy="17" r="2.4" fill="#000"/></svg></button>
+<div class="fbtn">          <button class="iconbtn" type="button" id="fReset" aria-label="Terminar árbol"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button><span>Terminar</span></div>
+          <div class="fbtn"><button class="play" type="button" id="fStart" aria-label="Iniciar"></button><span id="fStartLab">Iniciar</span></div>
+          <div class="fbtn"><button class="iconbtn" type="button" id="fOpenSet" aria-label="Ajustes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2.4" fill="#000"/><circle cx="15" cy="17" r="2.4" fill="#000"/></svg></button><span>Ajustes</span></div>
         </div>
         <p class="fhint" id="fGoal"></p>
       </div>
@@ -100,7 +100,7 @@
             <label class="toggle"><input type="checkbox" id="names" checked> Mostrar nombres</label>
           </div>
         </details>
-        <div class="empty" id="emptyCard" hidden><h2 id="emptyTitle">Tu bosque está vacío</h2><p id="emptyText"></p><div class="actions" style="justify-content:flex-start"><a class="btn primary" href="#foco" style="display:inline-flex;align-items:center;text-decoration:none">Empezar a enfocar</a><button class="btn" type="button" id="demoBtn">Ver un bosque de ejemplo</button></div></div>
+        <div class="empty" id="emptyCard" hidden><button class="xbtn empty-x" type="button" id="emptyX" aria-label="Cerrar este aviso">×</button><h2 id="emptyTitle">Tu bosque está vacío</h2><p id="emptyText"></p><div class="actions" style="justify-content:flex-start"><a class="btn primary" href="#foco" style="display:inline-flex;align-items:center;text-decoration:none">Empezar a enfocar</a><button class="btn" type="button" id="demoBtn">Ver un bosque de ejemplo</button></div></div>
         <div id="tags"></div>
         <div class="tip" id="tip" hidden></div>
       </div>
@@ -139,6 +139,8 @@
   </main>
   <div class="toast" id="toast" role="status" hidden></div>
   <div class="zen" id="zen" hidden>
+    <button class="zen-x" type="button" id="zX" aria-label="Salir de pantalla completa">×</button>
+    <p class="zen-hint" id="zHint" hidden>Toca la pantalla para ver los controles</p>
     <div class="zen-stage" id="zenStage"><div class="zen-face" id="zenFace" role="timer" aria-live="off"></div><p class="zen-meta" id="zenMeta"></p></div>
     <div class="zen-ctl"><button type="button" id="zPause">Pausar</button><button type="button" id="zEnd">Terminar árbol</button><button type="button" id="zExit">Salir</button></div>
   </div>

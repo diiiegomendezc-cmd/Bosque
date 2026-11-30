@@ -1,40 +1,43 @@
 /* Google Calendar y Google Tasks, leídos directamente desde tu navegador.
-   El permiso de Google (token) vive solo en la memoria de esta pestaña y dura ~1 hora.
+   El permiso de Google (token) dura ~1 hora y solo se guarda en la sesión de esta pestaña (sessionStorage).
    Los eventos y tareas NO se guardan en ninguna base de datos: se piden a Google cada vez. */
 export const CLIENT_ID = '103151184105-1ghc0e66uffn9vpmjlgf77k0nkot49s7.apps.googleusercontent.com';
 const CAL = 'https://www.googleapis.com/auth/calendar.readonly', TASKS = 'https://www.googleapis.com/auth/tasks', SCOPES = CAL + ' ' + TASKS;
 export const granted = { calendar: false, tasks: false };
-let tokenClient = null, token = null, tokenExp = 0, pending = null, loading = null, hint = '';
-
-export function prepare(loginHint){
-  hint = loginHint || hint;
-  if (window.google && window.google.accounts && window.google.accounts.oauth2) return Promise.resolve(init());
-  if (!loading) loading = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = () => res(init()); s.onerror = () => { loading = null; rej(new Error('No se pudo cargar Google')); }; document.head.append(s); });
-  return loading;
+let token = null, tokenExp = 0;
+/* Vuelve a esta misma página tras dar permiso en Google (sin ventanas emergentes ni pestañas nuevas).
+   Requiere esta dirección en «URI de redireccionamiento autorizados» del cliente web de Google Cloud. */
+const REDIRECT = location.origin + location.pathname;
+export function authorize(loginHint){
+  const st = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+  try { sessionStorage.setItem('g-oauth-state', st); sessionStorage.setItem('g-oauth-return', location.hash || '#hoy'); } catch (e) {}
+  const u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  const p = { client_id: CLIENT_ID, redirect_uri: REDIRECT, response_type: 'token', scope: SCOPES, include_granted_scopes: 'true', state: st };
+  if (loginHint) p.login_hint = loginHint;
+  Object.entries(p).forEach(([k, v]) => u.searchParams.set(k, v)); location.assign(u.toString());
 }
-function init(){
-  if (tokenClient) return tokenClient;
-  tokenClient = window.google.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: SCOPES, login_hint: hint || undefined, prompt: '',
-    callback: (r) => { const p = pending; pending = null; const o = window.google.accounts.oauth2;
-      if (r && r.access_token) { granted.calendar = o.hasGrantedAllScopes(r, CAL); granted.tasks = o.hasGrantedAllScopes(r, TASKS); }
-      if (r && r.access_token && (granted.calendar || granted.tasks)) { token = r.access_token; tokenExp = Date.now() + ((r.expires_in || 3600) - 120)*1000; p && p.res(); }
-      else p && p.rej(new Error(r && r.error ? r.error : 'No diste permiso a Calendar ni a Tasks')); },
-    error_callback: (e) => { const p = pending; pending = null; p && p.rej(new Error(e && e.type === 'popup_closed' ? 'Cerraste la ventana de Google' : 'Google no respondió')); } });
-  return tokenClient;
+/* Lee el permiso que Google deja en la dirección al volver, y limpia la dirección */
+export function consumeRedirect(){
+  const h = location.hash || ''; if (!/(^|[#&])(access_token|error)=/.test(h)) return null;
+  const q = new URLSearchParams(h.replace(/^#/, '')); let st = null, ret = '#hoy';
+  try { st = sessionStorage.getItem('g-oauth-state'); ret = sessionStorage.getItem('g-oauth-return') || '#hoy'; sessionStorage.removeItem('g-oauth-state'); } catch (e) {}
+  history.replaceState(null, '', location.pathname + location.search + (/^#[a-z]+$/.test(ret) ? ret : '#hoy'));
+  if (!st || q.get('state') !== st) return { error: 'state' };
+  if (q.get('error')) return { error: q.get('error') };
+  token = q.get('access_token'); tokenExp = Date.now() + ((+q.get('expires_in') || 3600) - 120)*1000;
+  const sc = q.get('scope') || ''; granted.calendar = sc.includes('calendar'); granted.tasks = sc.includes('/auth/tasks');
+  try { sessionStorage.setItem('g-token', JSON.stringify({ token, tokenExp, granted })); } catch (e) {}
+  return { ok: true };
 }
-export const ready = () => !!tokenClient;
+export function restoreToken(){ try { const d = JSON.parse(sessionStorage.getItem('g-token') || 'null'); if (d && d.tokenExp > Date.now()) { token = d.token; tokenExp = d.tokenExp; Object.assign(granted, d.granted || {}); } } catch (e) {} }
 export const hasToken = () => !!token && Date.now() < tokenExp;
-/* Debe llamarse directamente desde un toque del usuario (Safari bloquea ventanas que no vienen de un toque) */
-export function authorize(){
-  if (!tokenClient) return Promise.reject(new Error('Google aún está cargando, vuelve a tocar en un segundo'));
-  return new Promise((res, rej) => { pending = { res, rej }; tokenClient.requestAccessToken(); });
-}
-export function disconnect(){ const t = token; token = null; tokenExp = 0; if (t && window.google) try { window.google.accounts.oauth2.revoke(t, () => {}); } catch (e) {} }
+export function disconnect(){ const t = token; token = null; tokenExp = 0; try { sessionStorage.removeItem('g-token'); } catch (e) {}
+  if (t) fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(t), { method: 'POST', mode: 'no-cors' }).catch(() => {}); }
 
 async function api(url, opts = {}){
   if (!hasToken()) throw Object.assign(new Error('Sin permiso de Google'), { code: 'no_token' });
   const r = await fetch(url, { ...opts, headers: { Authorization: 'Bearer ' + token, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
-  if (r.status === 401) { token = null; throw Object.assign(new Error('El permiso de Google caducó'), { code: 'no_token' }); }
+  if (r.status === 401) { token = null; try { sessionStorage.removeItem('g-token'); } catch (e) {} throw Object.assign(new Error('El permiso de Google caducó'), { code: 'no_token' }); }
   if (r.status === 403) { const j = await r.json().catch(() => ({})); const reason = JSON.stringify(j); throw Object.assign(new Error(/accessNotConfigured|SERVICE_DISABLED|has not been used/.test(reason) ? 'api_disabled' : 'Google rechazó la petición'), { code: /accessNotConfigured|SERVICE_DISABLED|has not been used/.test(reason) ? 'api_disabled' : 'forbidden', api: /tasks/.test(url) ? 'tasks' : 'calendar' }); }
   if (!r.ok) throw Object.assign(new Error('Google respondió ' + r.status), { code: 'http' });
   return r.status === 204 ? null : r.json();
