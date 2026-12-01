@@ -53,7 +53,15 @@
           <section><h3>Qué vas a hacer</h3>
             <div class="pair"><label class="field">Proyecto<select id="fProject"></select></label><label class="field">Tarea (nombre del árbol)<input id="fTask" type="text" value="" placeholder="¿En qué vas a trabajar?" maxlength="80"></label></div></section>
           <section><h3>Tiempos</h3><div class="card" id="fSettings"></div></section>
-          <section><h3>Avisos</h3><div class="card list"><div class="row"><div class="grow"><p class="t1">Al terminar cada bloque</p><p class="t2" id="nState"></p></div><button class="btn primary smallbtn" type="button" id="nBtn" hidden>Activar</button></div></div></section>
+          <section><h3>Avisos</h3><div class="card list"><div class="row"><div class="grow"><p class="t1">Al terminar cada bloque</p><p class="t2" id="nState"></p></div><button class="btn primary smallbtn" type="button" id="nBtn" hidden>Activar</button></div>
+            <div id="islandBox" hidden>
+              <div class="row"><div class="grow"><p class="t1">Isla dinámica (iPhone)</p><p class="t2">Inicia el temporizador del iPhone: cuenta atrás en la isla dinámica y alarma aunque esté bloqueado.</p></div>
+                <select class="isel" id="islandMode" aria-label="Cuándo usar el temporizador del iPhone"><option value="off">No</option><option value="rest">Solo descansos</option><option value="all">Trabajo y descansos</option></select></div>
+              <details class="row hint"><summary><span class="grow"><span class="t1">Cómo prepararlo (una sola vez)</span><span class="t2">Crea el atajo «Temporizador Bosque»</span></span></summary>
+                <ol><li>Abre la app <b>Atajos</b> y toca <b>+</b>.</li><li>Toca <b>Añadir acción</b>, busca <b>Iniciar temporizador</b> y añádela.</li><li>Toca el número de minutos y, en la barra sobre el teclado, elige <b>Entrada del atajo</b>.</li><li>Arriba, cambia el nombre a <b>Temporizador Bosque</b> (exactamente así) y toca <b>OK</b>.</li><li>Vuelve aquí y toca <b>Probar</b>: debe aparecer un temporizador de 1 min en la isla dinámica.</li></ol>
+                <p class="t2">Cada vez que empiece un descanso (o un bloque, si eliges «Trabajo y descansos»), el iPhone abrirá Atajos un instante y volverás a Bosque deslizando o desde la isla. Si pausas o saltas un bloque, detén el temporizador del iPhone tocando la isla.</p>
+                <div class="actions" style="justify-content:flex-start;margin:0 16px 14px"><button class="btn smallbtn" type="button" id="islandTest">Probar con 1 minuto</button></div></details>
+            </div></div></section>
           <section class="ckset"><h3>Reloj</h3>
             <div class="faces" id="ckFaces" role="group" aria-label="Tipo de reloj"></div>
             <div class="opts">

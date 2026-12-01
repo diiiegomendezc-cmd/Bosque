@@ -589,7 +589,7 @@ const inProgress = () => F.phase === 'work' && (F.running || F.remaining < workT
 function resetFocus(){ F.phase = 'work'; F.done = 0; F.remaining = workTotal(); F.running = false; F.endsAt = 0; F.pid = $('fProject').value; saveTimer(); renderFocus(); }
 const TIMER_KEY = () => 'bp-timer:' + (sync.uid || 'guest');
 function saveTimer(){ if (!booted) return; store.set(TIMER_KEY(), { phase: F.phase, done: F.done, remaining: F.remaining, running: F.running, endsAt: F.endsAt, pid: F.pid, task: $('fTask').value, work: F.work, rest: F.rest, cycles: F.cycles }); }
-function toggleRun(){ if (!F.running) { unlockAudio(); askNotify(); } if (F.running) { F.remaining = Math.max(0, (F.endsAt - Date.now())/1000); F.running = false; } else { F.running = true; F.endsAt = Date.now() + F.remaining*1000; }
+function toggleRun(){ if (!F.running) { unlockAudio(); askNotify(); if (F.remaining >= (F.phase === 'work' ? F.work : F.rest)*60 - 2) setTimeout(() => islandTimer(F.phase), 0); } if (F.running) { F.remaining = Math.max(0, (F.endsAt - Date.now())/1000); F.running = false; } else { F.running = true; F.endsAt = Date.now() + F.remaining*1000; }
   saveTimer(); renderFocus(); }
 /* Recupera un pomodoro que estaba en marcha al cerrar o recargar la app. Devuelve true si había uno. */
 function restoreTimer(){ const t = store.get(TIMER_KEY(), null); if (!t || typeof t !== 'object' || t.work !== F.work || t.rest !== F.rest || t.cycles !== F.cycles) return false;
@@ -648,7 +648,7 @@ function showPhase(kind){ phaseKind = kind;
   else { $('pTitle').textContent = 'Se acabó el descanso'; $('pText').textContent = `¿Empiezas el bloque ${F.done + 1} de ${F.cycles} (${F.work} min)?`; $('pMain').textContent = `Empezar ${F.work} min`; $('pAlt').textContent = `${F.rest} min más de descanso`; }
   $('phaseDlg').hidden = false; $('pMain').focus(); }
 function closePhase(){ $('phaseDlg').hidden = true; phaseKind = null; }
-function startPhase(ph){ F.phase = ph; F.remaining = (ph === 'work' ? F.work : F.rest)*60; F.running = true; F.endsAt = Date.now() + F.remaining*1000; saveTimer(); renderFocus(); }
+function startPhase(ph){ F.phase = ph; F.remaining = (ph === 'work' ? F.work : F.rest)*60; F.running = true; F.endsAt = Date.now() + F.remaining*1000; saveTimer(); renderFocus(); islandTimer(ph); }
 $('pMain').addEventListener('click', () => { const k = phaseKind; closePhase(); unlockAudio(); startPhase(k === 'work' ? 'rest' : 'work'); });
 $('pAlt').addEventListener('click', () => { const k = phaseKind; closePhase(); unlockAudio(); startPhase(k === 'work' ? 'work' : 'rest'); });
 $('pLater').addEventListener('click', closePhase);
@@ -688,7 +688,7 @@ guardEl.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('gStay').
 $('fReset').addEventListener('click', () => { if (inProgress()) guard('reset'); else resetFocus(); });
 $('fClock').addEventListener('click', openZen);
 $('fTask').addEventListener('input', renderFocus); $('fTask').addEventListener('change', saveTimer);
-const openSet = () => { $('setSheet').hidden = false; renderNotifState(); $('setClose').focus(); }, closeSet = () => { $('setSheet').hidden = true; mainSvg = ''; renderFocus(); };
+const openSet = () => { $('setSheet').hidden = false; renderNotifState(); renderIsland(); $('setClose').focus(); }, closeSet = () => { $('setSheet').hidden = true; mainSvg = ''; renderFocus(); };
 $('fOpenSet').addEventListener('click', openSet); $('fWhat').addEventListener('click', openSet); $('setClose').addEventListener('click', closeSet);
 $('setSheet').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeSet(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('setSheet').hidden && guardEl.hidden) closeSet(); });
@@ -875,7 +875,7 @@ function makeWriter(getRef, delay){ let timer = 0, inflight = false, pending = n
   return (body) => { pending = body; clearTimeout(timer); timer = setTimeout(flush, delay); }; }
 const writeForest = makeWriter(() => sync.refs.forestRef, 700), writePrefs = makeWriter(() => sync.refs.prefsRef, 900);
 function saveStructure(){ ST.areas = structOut(); saveLocal(); if (sync.mode === 'cloud') writeForest({ v: 1, areas: ST.areas }); }
-const curPrefs = () => ({ theme, clock: { ...CK }, strict: F.strict, work: F.work, rest: F.rest, cycles: F.cycles, goal: F.goal, google: !!G.on, music: M.cur || null });
+const curPrefs = () => ({ theme, clock: { ...CK }, strict: F.strict, work: F.work, rest: F.rest, cycles: F.cycles, goal: F.goal, google: !!G.on, music: M.cur || null, island: ISL.mode });
 function savePrefs(){ const p = curPrefs(); if (same(p, ST.prefs)) return; ST.prefs = p; saveLocal(); if (sync.mode === 'cloud') writePrefs(p); }
 /* Cada bloque de trabajo terminado (o el tramo trabajado si terminas antes) queda registrado para Progreso */
 function addSession(min, end, partial){ if (!(min >= 1)) return; const p = allProjects.find(x => x.id === F.pid);
@@ -887,7 +887,7 @@ function addTreeRecord(rec){ ST.trees = ST.trees.concat(rec); ST.demo = false; s
   if (sync.mode === 'cloud') sync.refs.treesCol.doc(rec.id).set(rec).catch(onDbError); }
 function applyPrefsValues(){ const p = ST.prefs || {};
   if (p.clock && typeof p.clock === 'object') Object.assign(CK, p.clock); if (!FACES[CK.face]) CK.face = 'digital';
-  G.on = !!p.google; if (Number.isFinite(p.goal)) F.goal = p.goal; M.cur = p.music && (p.music.list || p.music.v) ? p.music : null;
+  G.on = !!p.google; if (['off', 'rest', 'all'].includes(p.island)) ISL.mode = p.island; if (Number.isFinite(p.goal)) F.goal = p.goal; M.cur = p.music && (p.music.list || p.music.v) ? p.music : null;
   if (typeof p.strict === 'boolean') { F.strict = p.strict; const cb = $('fStrict'); if (cb) cb.checked = p.strict; }
   if (!inProgress()) { let ch = false; ['work', 'rest', 'cycles'].forEach(k => { if (Number.isFinite(p[k]) && p[k] !== F[k]) { F[k] = p[k]; ch = true; } }); if (ch) resetFocus(); } }
 function applyPrefs(){ applyPrefsValues(); renderClockCard(); renderFocus(); renderGoogle(); renderMusic(); renderHoy(); if (ST.prefs.theme && THEMES[ST.prefs.theme] && ST.prefs.theme !== theme) applyTheme(ST.prefs.theme); }
@@ -1102,6 +1102,17 @@ $('mPreset').addEventListener('click', () => setMusic({ v: 'jfKfPfyJRdk' }, 'Lof
 $('mOpen').addEventListener('click', () => { awayExempt = true; $('musicDlg').hidden = true; });
 $('mHere').addEventListener('click', () => { if (!M.cur) return; $('mFrame').src = musicEmbedUrl(M.cur); $('miniPlayer').hidden = false; document.documentElement.classList.add('has-player'); $('musicDlg').hidden = true; mainSvg = ''; renderFocus(); });
 $('mStop').addEventListener('click', () => { $('mFrame').src = 'about:blank'; $('miniPlayer').hidden = true; document.documentElement.classList.remove('has-player'); mainSvg = ''; renderFocus(); });
+
+/* ================= Isla dinámica (iPhone): temporizador del sistema mediante un atajo ================= */
+/* Las apps web no pueden crear Live Activities propias. El temporizador del iPhone sí sale en la isla dinámica
+   y suena aunque el teléfono esté bloqueado; la app lo inicia con el atajo «Temporizador Bosque». */
+const ISL = { mode: 'off', name: 'Temporizador Bosque' };
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+function runIslandShortcut(min){ awayExempt = true; location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(ISL.name)}&input=text&text=${encodeURIComponent(String(min))}`; }
+function islandTimer(ph){ if (!isIOS() || ISL.mode === 'off' || (ISL.mode === 'rest' && ph !== 'rest')) return; runIslandShortcut(Math.max(1, Math.ceil(F.remaining/60))); }
+function renderIsland(){ const row = $('islandBox'); if (!row) return; row.hidden = !isIOS(); $('islandMode').value = ISL.mode; }
+$('islandMode').addEventListener('change', (e) => { ISL.mode = e.target.value; savePrefs(); renderIsland(); });
+$('islandTest').addEventListener('click', () => runIslandShortcut(1));
 
 /* ================= Instalar la app en este dispositivo ================= */
 let installEvt = null;

@@ -339,3 +339,6 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
 .miniplayer .xbtn{position:absolute;top:6px;right:6px;width:34px;height:34px;font-size:18px;background:rgba(0,0,0,.75)}
 .has-player .fclock{height:min(22vh,200px)}
 .has-player .focus{gap:10px}
+
+.isel{min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);padding:0 8px;font:inherit;font-size:14px;max-width:46%}
+#islandBox .row{border-top:1px solid var(--line)}

@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="86e3941b6a">
+<meta name="app-version" content="73fedbaca4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="fonts/fonts.css?v=86e3941b6a">
+<link rel="stylesheet" href="fonts/fonts.css?v=73fedbaca4">
 <style>
 html,body{margin:0;padding:0;background:#000}
 body{font:14px 'Inter',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
@@ -362,6 +362,9 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
 .has-player .fclock{height:min(22vh,200px)}
 .has-player .focus{gap:10px}
 
+.isel{min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);padding:0 8px;font:inherit;font-size:14px;max-width:46%}
+#islandBox .row{border-top:1px solid var(--line)}
+
 </style>
 </head>
 <body>
@@ -420,7 +423,15 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
           <section><h3>Qué vas a hacer</h3>
             <div class="pair"><label class="field">Proyecto<select id="fProject"></select></label><label class="field">Tarea (nombre del árbol)<input id="fTask" type="text" value="" placeholder="¿En qué vas a trabajar?" maxlength="80"></label></div></section>
           <section><h3>Tiempos</h3><div class="card" id="fSettings"></div></section>
-          <section><h3>Avisos</h3><div class="card list"><div class="row"><div class="grow"><p class="t1">Al terminar cada bloque</p><p class="t2" id="nState"></p></div><button class="btn primary smallbtn" type="button" id="nBtn" hidden>Activar</button></div></div></section>
+          <section><h3>Avisos</h3><div class="card list"><div class="row"><div class="grow"><p class="t1">Al terminar cada bloque</p><p class="t2" id="nState"></p></div><button class="btn primary smallbtn" type="button" id="nBtn" hidden>Activar</button></div>
+            <div id="islandBox" hidden>
+              <div class="row"><div class="grow"><p class="t1">Isla dinámica (iPhone)</p><p class="t2">Inicia el temporizador del iPhone: cuenta atrás en la isla dinámica y alarma aunque esté bloqueado.</p></div>
+                <select class="isel" id="islandMode" aria-label="Cuándo usar el temporizador del iPhone"><option value="off">No</option><option value="rest">Solo descansos</option><option value="all">Trabajo y descansos</option></select></div>
+              <details class="row hint"><summary><span class="grow"><span class="t1">Cómo prepararlo (una sola vez)</span><span class="t2">Crea el atajo «Temporizador Bosque»</span></span></summary>
+                <ol><li>Abre la app <b>Atajos</b> y toca <b>+</b>.</li><li>Toca <b>Añadir acción</b>, busca <b>Iniciar temporizador</b> y añádela.</li><li>Toca el número de minutos y, en la barra sobre el teclado, elige <b>Entrada del atajo</b>.</li><li>Arriba, cambia el nombre a <b>Temporizador Bosque</b> (exactamente así) y toca <b>OK</b>.</li><li>Vuelve aquí y toca <b>Probar</b>: debe aparecer un temporizador de 1 min en la isla dinámica.</li></ol>
+                <p class="t2">Cada vez que empiece un descanso (o un bloque, si eliges «Trabajo y descansos»), el iPhone abrirá Atajos un instante y volverás a Bosque deslizando o desde la isla. Si pausas o saltas un bloque, detén el temporizador del iPhone tocando la isla.</p>
+                <div class="actions" style="justify-content:flex-start;margin:0 16px 14px"><button class="btn smallbtn" type="button" id="islandTest">Probar con 1 minuto</button></div></details>
+            </div></div></section>
           <section class="ckset"><h3>Reloj</h3>
             <div class="faces" id="ckFaces" role="group" aria-label="Tipo de reloj"></div>
             <div class="opts">
@@ -592,6 +603,6 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
     <p class="gmsg" id="gMsg" role="status"></p>
   </div>
 </div>
-<script type="module" src="app.js?v=86e3941b6a"></script>
+<script type="module" src="app.js?v=73fedbaca4"></script>
 </body>
 </html>
