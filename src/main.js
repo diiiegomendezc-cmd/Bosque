@@ -537,11 +537,11 @@ function frame(){
 }
 
 /* ================= Navegación entre secciones ================= */
-const VIEWS = ['hoy','foco','bosque','areas','cuentas'];
+const VIEWS = ['hoy','foco','bosque','progreso','areas','cuentas'];
 function route(){ const name = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'hoy';
   VIEWS.forEach(n => { $('v-' + n).hidden = n !== name; }); document.querySelectorAll('.tab').forEach(t => { t.toggleAttribute('aria-current', false); if (t.dataset.view === name) t.setAttribute('aria-current', 'page'); });
   if (name === 'bosque') { if (forestDirty) rebuild3D(); resize(); clock.getDelta(); renderer.setAnimationLoop(frame); } else renderer.setAnimationLoop(null);
-  if (name === 'cuentas') renderDiag(); if (name === 'areas') renderAreas(); if (name === 'foco') { mainSvg = ''; renderFocus(); } if (name === 'hoy') gLoad(false); }
+  if (name === 'progreso') renderStats(); if (name === 'cuentas') { renderDiag(); renderInstall(); } if (name === 'areas') renderAreas(); if (name === 'foco') { mainSvg = ''; renderFocus(); } if (name === 'hoy') gLoad(false); }
 addEventListener('hashchange', route);
 /* Las pestañas cambian de vista al tocarlas aunque el cambio de dirección falle */
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', (e) => { e.preventDefault(); const v = t.dataset.view;
@@ -553,9 +553,9 @@ function toast(msg){ const el = $('toast'); el.textContent = msg; el.hidden = fa
 function renderHoy(){
   const now = new Date(), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const fmt = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' }).format(now); $('hoyDate').textContent = fmt.charAt(0).toUpperCase() + fmt.slice(1);
-  const real = ST.trees, today = real.filter(r => r.at >= d0 && !r.dead), hrs = today.reduce((s, r) => s + (r.hours || 0), 0);
-  $('hoySummary').textContent = real.length ? `${plural(today.length, 'árbol plantado', 'árboles plantados')} hoy · ${plural(real.length, 'árbol', 'árboles')} en total` : 'Tu bosque todavía está vacío';
-  $('hoySub').textContent = real.length ? `${nf(1).format(hrs)} h de foco hoy. Cada ${F.cycles} pomodoros completos nace un árbol.` : `Completa ${F.cycles} pomodoros seguidos y nace tu primer árbol.`;
+  const real = ST.trees, todayS = ST.sessions.filter(x => x.end >= d0), mins = todayS.reduce((a, x) => a + (x.min || 0), 0);
+  $('hoySummary').textContent = mins ? `${fmtMin(mins)} de foco hoy · ${Math.round(mins/F.goal*100)} % de tu meta` : real.length ? `Hoy aún no empiezas · ${plural(real.length, 'árbol', 'árboles')} en tu bosque` : 'Tu bosque todavía está vacío';
+  $('hoySub').textContent = mins ? `${plural(todayS.length, 'bloque', 'bloques')} · meta diaria ${fmtMin(F.goal)} · ${plural(real.length, 'árbol', 'árboles')} en tu bosque` : `Completa ${F.cycles} pomodoros seguidos y nace un árbol. Tu meta diaria: ${fmtMin(F.goal)}.`;
   $('hoyTasks').replaceChildren(...allProjects.map(p => { const row = document.createElement('div'); row.className = 'row';
     const bar = document.createElement('span'); bar.className = 'bar'; bar.style.background = p.area.color;
     const n = real.filter(r => r.pid === p.id).length, last = real.filter(r => r.pid === p.id).reduce((m, r) => Math.max(m, r.at), 0);
@@ -568,15 +568,15 @@ function renderHoy(){
 
 /* ================= Foco (pomodoro) ================= */
 let booted = false;
-const F = { endsAt: 0, work: 25, rest: 5, cycles: 4, phase: 'work', done: 0, remaining: 25*60, running: false, last: 0, pid: '', strict: store.get('bp-strict', true) };
+const F = { goal: 120, endsAt: 0, work: 25, rest: 5, cycles: 4, phase: 'work', done: 0, remaining: 25*60, running: false, last: 0, pid: '', strict: store.get('bp-strict', true) };
 function renderProjectSelect(){ const sel = $('fProject'), cur = sel.value || F.pid;
   sel.replaceChildren(...DATA.map(a => { const og = document.createElement('optgroup'); og.label = a.name; og.append(...a.projects.map(p => Object.assign(document.createElement('option'), { value: p.id, textContent: p.name }))); return og; }));
   if (allProjects.some(p => p.id === cur)) sel.value = cur; else if (allProjects[0]) sel.value = allProjects[0].id;
   if (!inProgress()) F.pid = sel.value; }
-const SETTINGS = [ ['work', 'Trabajo', ' min', 5, 5, 90], ['rest', 'Descanso', ' min', 1, 1, 30], ['cycles', 'Ciclos por árbol', '', 1, 1, 8] ];
+const SETTINGS = [ ['work', 'Trabajo', ' min', 5, 5, 90], ['rest', 'Descanso', ' min', 1, 1, 30], ['cycles', 'Ciclos por árbol', '', 1, 1, 8], ['goal', 'Meta diaria de foco', ' min', 30, 30, 720] ];
 SETTINGS.forEach(([key, label, unit, step, min, max]) => { const row = document.createElement('div'); row.className = 'step';
   const out = document.createElement('output'); const mk = (txt, delta, aria) => { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: txt }); b.setAttribute('aria-label', aria);
-    b.addEventListener('click', () => { if (inProgress()) { toast('Cambia los tiempos cuando no haya un árbol creciendo.'); return; } F[key] = Math.max(min, Math.min(max, F[key] + delta)); resetFocus(); savePrefs(); }); return b; };
+    b.addEventListener('click', () => { if (key !== 'goal' && inProgress()) { toast('Cambia los tiempos cuando no haya un árbol creciendo.'); return; } F[key] = Math.max(min, Math.min(max, F[key] + delta)); if (key === 'goal') { renderFocus(); renderHoy(); } else resetFocus(); savePrefs(); }); return b; };
   const ctl = document.createElement('div'); ctl.className = 'ctl'; ctl.append(mk('−', -step, 'Bajar ' + label), out, mk('+', step, 'Subir ' + label));
   row.append(Object.assign(document.createElement('span'), { textContent: label }), ctl); row.dataset.key = key; row.dataset.unit = unit; $('fSettings').appendChild(row); });
 { const lab = document.createElement('label'); lab.className = 'toggle note'; lab.style.color = 'var(--ink)';
@@ -603,6 +603,7 @@ function plantFromFocus(kind){
   const p = allProjects.find(x => x.id === F.pid), name = $('fTask').value.trim() || 'Tarea sin nombre', pr = kind === 'full' ? 1 : progress();
   if (F.running) F.remaining = Math.max(0, (F.endsAt - Date.now())/1000);
   const workedH = (F.done*F.work + (F.phase === 'work' ? F.work - F.remaining/60 : 0))/60;
+  if (kind !== 'full' && F.phase === 'work') addSession(F.work - F.remaining/60, Date.now(), true);
   if (!p) { toast('Crea un proyecto en Áreas para poder plantar.'); resetFocus(); return; }
   const rec = { id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), pid: p.id, task: name, at: Date.now(), dead: kind === 'dead', young: kind === 'young' ? Math.round(Math.max(.1, pr)*100)/100 : 1, hours: Math.round((kind === 'dead' ? 0 : kind === 'full' ? F.cycles*F.work/60 : workedH)*100)/100 };
   addTreeRecord(rec); const t = treeById.get(rec.id);
@@ -612,7 +613,7 @@ function plantFromFocus(kind){
 }
 /* Al terminar un bloque el reloj se detiene, avisa (sonido, vibración, notificación) y pregunta qué sigue */
 function finishPhase(at, quiet){
-  if (F.phase === 'work') { F.done++;
+  if (F.phase === 'work') { if (!quiet) addSession(F.work, at || Date.now()); F.done++;
     if (F.done >= F.cycles) { if (!quiet) alertEnd('Nació un árbol', `Completaste ${F.cycles} bloques de ${F.work} min. Toca para verlo.`); plantFromFocus('full'); return; }
     F.phase = 'rest'; F.remaining = F.rest*60; }
   else { F.phase = 'work'; F.remaining = workTotal(); }
@@ -694,10 +695,10 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('setSheet').hi
 new ResizeObserver(() => { mainSvg = ''; if (!$('v-foco').hidden) renderFocus(); }).observe($('fClock'));
 $('fProject').addEventListener('change', () => { if (inProgress()) guard('project'); else resetFocus(); });
 /* Modo estricto: si sales más de 60 s mientras trabajas, al volver te pregunta qué hacer con el árbol */
-const GRACE = 60; let hiddenAt = 0;
+const GRACE = 60; let hiddenAt = 0, awayExempt = false;
 const markSeen = () => { try { localStorage.setItem('bp-seen', String(Date.now())); } catch (e) {} };
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { markSeen(); if (F.strict && F.running && F.phase === 'work') hiddenAt = Date.now(); return; }
+  if (document.hidden) { if (awayExempt) { awayExempt = false; hiddenAt = 0; store.set('bp-seen', 0); return; } markSeen(); if (F.strict && F.running && F.phase === 'work') hiddenAt = Date.now(); return; }
   if (zenOpen) showUI(); if (F.running) { F.remaining = (F.endsAt - Date.now())/1000; if (F.remaining <= 0) finishPhase(F.endsAt); else renderFocus(); }
   if (!hiddenAt) return; const away = (Date.now() - hiddenAt)/1000; hiddenAt = 0;
   if (away > GRACE && F.running && F.phase === 'work') guard('away', away); });
@@ -857,14 +858,15 @@ function renderAreas(){
 
 /* ================= Estado, guardado local y sincronización ================= */
 /* Todo vive en ST. En la nube se guarda en data/users/<tu id>/…: una zona que el servidor solo deja leer y escribir a ti. */
-const ST = { areas: null, trees: [], prefs: {}, demo: false };
+const ST = { areas: null, trees: [], sessions: [], prefs: {}, demo: false };
+const KEEP_DAYS = 120, keepFrom = () => Date.now() - KEEP_DAYS*864e5;
 /* Copia local por cuenta (para abrir rápido y funcionar sin conexión). Se borra al cerrar sesión. */
 let LOCAL_KEY = 'bp-local-v1:guest';
 const sync = { mode: 'local', refs: null, uploaded: false, unsubs: [], uid: null };
 const canon = (v) => Array.isArray(v) ? v.map(canon) : v && typeof v === 'object' ? Object.keys(v).sort().reduce((o, k) => (o[k] = canon(v[k]), o), {}) : v;
 const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
-function loadLocal(){ const d = store.get(LOCAL_KEY, null); if (d && typeof d === 'object') { if (Array.isArray(d.areas) && d.areas.length) ST.areas = d.areas; if (Array.isArray(d.trees)) ST.trees = d.trees; if (d.prefs && typeof d.prefs === 'object') ST.prefs = d.prefs; } }
-function saveLocal(){ store.set(LOCAL_KEY, { areas: ST.areas, trees: ST.trees, prefs: ST.prefs }); }
+function loadLocal(){ const d = store.get(LOCAL_KEY, null); if (d && typeof d === 'object') { if (Array.isArray(d.areas) && d.areas.length) ST.areas = d.areas; if (Array.isArray(d.trees)) ST.trees = d.trees; if (d.prefs && typeof d.prefs === 'object') ST.prefs = d.prefs; if (Array.isArray(d.sessions)) ST.sessions = d.sessions; } }
+function saveLocal(){ const k = keepFrom(); ST.sessions = ST.sessions.filter(x => x.end >= k); store.set(LOCAL_KEY, { areas: ST.areas, trees: ST.trees, sessions: ST.sessions, prefs: ST.prefs }); }
 const structOut = () => DATA.map(a => ({ id: a.id, name: a.name, color: a.color, projects: a.projects.map(p => ({ id: p.id, name: p.name, species: p.species })) }));
 function makeWriter(getRef, delay){ let timer = 0, inflight = false, pending = null;
   const flush = async () => { if (inflight || !pending || !sync.refs) return; const body = pending; pending = null; inflight = true;
@@ -873,16 +875,22 @@ function makeWriter(getRef, delay){ let timer = 0, inflight = false, pending = n
   return (body) => { pending = body; clearTimeout(timer); timer = setTimeout(flush, delay); }; }
 const writeForest = makeWriter(() => sync.refs.forestRef, 700), writePrefs = makeWriter(() => sync.refs.prefsRef, 900);
 function saveStructure(){ ST.areas = structOut(); saveLocal(); if (sync.mode === 'cloud') writeForest({ v: 1, areas: ST.areas }); }
-const curPrefs = () => ({ theme, clock: { ...CK }, strict: F.strict, work: F.work, rest: F.rest, cycles: F.cycles, google: !!G.on });
+const curPrefs = () => ({ theme, clock: { ...CK }, strict: F.strict, work: F.work, rest: F.rest, cycles: F.cycles, goal: F.goal, google: !!G.on, music: M.cur || null });
 function savePrefs(){ const p = curPrefs(); if (same(p, ST.prefs)) return; ST.prefs = p; saveLocal(); if (sync.mode === 'cloud') writePrefs(p); }
+/* Cada bloque de trabajo terminado (o el tramo trabajado si terminas antes) queda registrado para Progreso */
+function addSession(min, end, partial){ if (!(min >= 1)) return; const p = allProjects.find(x => x.id === F.pid);
+  const rec = { id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), pid: p ? p.id : '', task: ($('fTask').value.trim() || 'Tarea sin nombre').slice(0, 80), start: Math.round(end - min*60000), end: Math.round(end), min: Math.round(min*10)/10 };
+  if (partial) rec.partial = true;
+  ST.sessions = ST.sessions.concat(rec); saveLocal(); renderHoy(); if (!$('v-progreso').hidden) renderStats();
+  if (sync.mode === 'cloud' && sync.refs) sync.refs.sessCol.doc(rec.id).set(rec).catch(onDbError); }
 function addTreeRecord(rec){ ST.trees = ST.trees.concat(rec); ST.demo = false; saveLocal(); refreshAll();
   if (sync.mode === 'cloud') sync.refs.treesCol.doc(rec.id).set(rec).catch(onDbError); }
 function applyPrefsValues(){ const p = ST.prefs || {};
   if (p.clock && typeof p.clock === 'object') Object.assign(CK, p.clock); if (!FACES[CK.face]) CK.face = 'digital';
-  G.on = !!p.google;
+  G.on = !!p.google; if (Number.isFinite(p.goal)) F.goal = p.goal; M.cur = p.music && (p.music.list || p.music.v) ? p.music : null;
   if (typeof p.strict === 'boolean') { F.strict = p.strict; const cb = $('fStrict'); if (cb) cb.checked = p.strict; }
   if (!inProgress()) { let ch = false; ['work', 'rest', 'cycles'].forEach(k => { if (Number.isFinite(p[k]) && p[k] !== F[k]) { F[k] = p[k]; ch = true; } }); if (ch) resetFocus(); } }
-function applyPrefs(){ applyPrefsValues(); renderClockCard(); renderFocus(); renderGoogle(); if (ST.prefs.theme && THEMES[ST.prefs.theme] && ST.prefs.theme !== theme) applyTheme(ST.prefs.theme); }
+function applyPrefs(){ applyPrefsValues(); renderClockCard(); renderFocus(); renderGoogle(); renderMusic(); renderHoy(); if (ST.prefs.theme && THEMES[ST.prefs.theme] && ST.prefs.theme !== theme) applyTheme(ST.prefs.theme); }
 
 /* Bosque de ejemplo (solo en memoria) mientras no tengas árboles reales */
 const showingDemo = () => !ST.trees.length && ST.demo;
@@ -926,7 +934,8 @@ function onDbError(e){ const code = e && e.code;
   setSyncState('error', 'el servicio no respondió'); }
 function startCloud(uid){
   const base = cloud.userSpace(uid), forestRef = base.doc('forest'), prefsRef = base.doc('prefs'), treesCol = forestRef.collection('trees');
-  sync.refs = { forestRef, prefsRef, treesCol }; sync.mode = 'cloud'; sync.uploaded = false;
+  const sessCol = base.doc('stats').collection('sessions');
+  sync.refs = { forestRef, prefsRef, treesCol, sessCol }; sync.mode = 'cloud'; sync.uploaded = false; let sessUploaded = false;
   const got = { forest: false, prefs: false, trees: false }; const timer = setTimeout(() => { if (!(got.forest && got.prefs && got.trees)) setSyncState('slow'); }, 10000);
   const settle = (k, snap) => { if (snap.metadata.fromCache) return; got[k] = true; if (got.forest && got.prefs && got.trees) { clearTimeout(timer); setSyncState('ok'); } };
   const fail = (e) => { clearTimeout(timer); onDbError(e); };
@@ -944,6 +953,11 @@ function startCloud(uid){
       ST.trees.filter(r => !have.has(r.id) && !r.demo).forEach(r => { recs.push(r); treesCol.doc(r.id).set(r).catch(onDbError); }); }
     if (!same(recs.map(r => r.id).sort(), ST.trees.map(r => r.id).sort()) || recs.some(r => !same(r, ST.trees.find(x => x.id === r.id)))) { ST.trees = recs; saveLocal(); scheduleRefresh(false); }
     settle('trees', snap); }, fail));
+  sync.unsubs.push(sessCol.where('end', '>=', keepFrom()).onSnapshot((snap) => {
+    const recs = snap.docs.map(d => ({ ...d.data(), id: d.id })).filter(r => r && r.end);
+    if (!snap.metadata.fromCache && !sessUploaded) { sessUploaded = true; const have = new Set(recs.map(r => r.id));
+      ST.sessions.filter(r => !have.has(r.id)).forEach(r => { recs.push(r); sessCol.doc(r.id).set(r).catch(onDbError); }); }
+    if (!same(recs.map(r => r.id).sort(), ST.sessions.map(r => r.id).sort())) { ST.sessions = recs; saveLocal(); renderHoy(); if (!$('v-progreso').hidden) renderStats(); } }, fail));
 }
 
 /* ================= Google Calendar y Tasks (solo lectura de eventos; las tareas se pueden completar) ================= */
@@ -1017,6 +1031,93 @@ function afterRestore(){ const had = restoreTimer(); if (!had) resetFocus(); boo
   const seen = +(store.get('bp-seen', 0)) || 0, away = seen ? (Date.now() - seen)/1000 : 0;
   if (had && F.strict && F.running && F.phase === 'work' && away > GRACE) { location.hash = '#foco'; guard('away', away); } }
 
+/* ================= Progreso: tu foco del día, la semana, tus reuniones y tu bosque ================= */
+const W = { events: null, at: 0, busy: false };
+const dayStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const addDays = (t, n) => { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); };
+/* Minutos ocupados por reuniones en un día (sin todo el día; solapes unidos) */
+function busyMinutes(events, from, to){ const iv = (events || []).filter(e => !e.allDay && e.end > from && e.start < to).map(e => [Math.max(e.start, from), Math.min(e.end, to)]).sort((a, b) => a[0] - b[0]);
+  let tot = 0, cs = -1, ce = -1; for (const [a, b] of iv) { if (a > ce) { if (ce > cs) tot += ce - cs; cs = a; ce = b; } else ce = Math.max(ce, b); } if (ce > cs) tot += ce - cs; return tot/60000; }
+function loadWeekEvents(){ if (W.busy || !gg.hasToken() || !gg.granted.calendar || (W.at && Date.now() - W.at < 600000)) return;
+  const d0 = dayStart(Date.now()); W.busy = true;
+  gg.eventsBetween(addDays(d0, -6), addDays(d0, 1)).then((r) => { W.events = r.events; W.at = Date.now(); }).catch(() => {}).finally(() => { W.busy = false; if (!$('v-progreso').hidden) renderStats(); }); }
+function streakDays(){ const days = new Set(ST.sessions.map(x => dayStart(x.end))); let d = dayStart(Date.now()); if (!days.has(d)) d = addDays(d, -1); let n = 0; while (days.has(d)) { n++; d = addDays(d, -1); } return n; }
+function renderStats(){
+  const now = Date.now(), d0 = dayStart(now), d1 = addDays(d0, 1), S7 = addDays(d0, -6);
+  const fmtDay = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()); $('stDate').textContent = fmtDay.charAt(0).toUpperCase() + fmtDay.slice(1);
+  const todayS = ST.sessions.filter(x => x.end >= d0), mins = todayS.reduce((a, x) => a + (x.min || 0), 0), pct = Math.min(1, mins/F.goal);
+  const evToday = (W.events || G.events || []).filter(e => e.start < d1 && e.end > d0), meetToday = (gg.hasToken() && (W.events || G.events)) ? busyMinutes(evToday, d0, d1) : null;
+  /* Anillo de la meta */
+  const C = 2*Math.PI*52; $('stRing').innerHTML = `<svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="#1d1d1d" stroke-width="10"/><circle cx="60" cy="60" r="52" fill="none" stroke="#7FB069" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1 - pct)).toFixed(1)}" transform="rotate(-90 60 60)"/><text x="60" y="66" text-anchor="middle" font-family="Outfit, sans-serif" font-size="24" font-weight="700" fill="#F4F1E6">${Math.round(pct*100)}%</text></svg>`;
+  $('stToday').textContent = fmtMin(mins); $('stGoal').textContent = `de ${fmtMin(F.goal)} de meta`;
+  const st = streakDays();
+  $('stFacts').replaceChildren(...[[plural(todayS.length, 'bloque', 'bloques'), 'hoy'], [plural(st, 'día', 'días'), 'seguidos'], [meetToday == null ? '—' : fmtMin(meetToday), 'en tu agenda hoy']].map(([a, b]) => { const d = el('div', 'stfact'); d.append(el('b', null, a), el('span', null, b)); return d; }));
+  /* Línea del día: agenda y foco */
+  const tl = $('stTimeline'), items = [...todayS.map(x => ({ s: x.start, e: x.end, kind: 'foco', title: x.task })), ...evToday.filter(e => !e.allDay).map(e => ({ s: e.start, e: e.end, kind: 'agenda', title: e.title, color: e.color }))];
+  let h0 = 7, h1 = 22; items.forEach(it => { h0 = Math.min(h0, new Date(Math.max(it.s, d0)).getHours()); h1 = Math.max(h1, Math.ceil((Math.min(it.e, d1) - d0)/3600000)); });
+  const t0 = d0 + h0*3600000, span = (h1 - h0)*3600000, pos = (t) => Math.max(0, Math.min(100, (t - t0)/span*100));
+  const lane = (kind, label) => { const row = el('div', 'tlrow'); row.append(el('span', 'tllab', label)); const tr = el('div', 'tltrack');
+    items.filter(i => i.kind === kind).forEach(i => { const b = el('div', 'tlblk ' + kind); b.style.left = pos(i.s) + '%'; b.style.width = Math.max(.8, pos(i.e) - pos(i.s)) + '%'; if (i.color) b.style.background = i.color; b.title = i.title; tr.append(b); });
+    if (now >= t0 && now <= t0 + span) { const n = el('div', 'tlnow'); n.style.left = pos(now) + '%'; tr.append(n); } row.append(tr); return row; };
+  const axis = el('div', 'tlaxis'); for (let h = h0; h <= h1; h += (h1 - h0 > 12 ? 3 : 2)) { const t = el('span', null, String(h)); t.style.left = ((h - h0)/(h1 - h0)*100) + '%'; axis.append(t); }
+  tl.replaceChildren(lane('agenda', 'Agenda'), lane('foco', 'Foco'), axis);
+  $('stTlNote').textContent = !gg.hasToken() ? (G.on ? 'Toca «Cargar agenda» en Hoy para ver tu agenda aquí.' : 'Conecta Google Calendar en Hoy para ver tu agenda junto a tu foco.') : !todayS.length ? 'Cuando completes un bloque de foco aparecerá en verde.' : '';
+  /* Últimos 7 días */
+  const days = Array.from({ length: 7 }, (_, i) => addDays(S7, i)).map(ds => { const de = addDays(ds, 1); return { ds, focus: ST.sessions.filter(x => x.end >= ds && x.end < de).reduce((a, x) => a + (x.min || 0), 0), meet: W.events ? busyMinutes(W.events, ds, de) : null }; });
+  const max = Math.max(F.goal, ...days.map(d => Math.max(d.focus, d.meet || 0)), 30), wk = $('stWeek');
+  const cols = el('div', 'wkcols'); const goalLine = el('div', 'wkgoal'); goalLine.style.setProperty('--r', (F.goal/max).toFixed(3)); goalLine.append(el('span', null, 'meta')); cols.append(goalLine);
+  days.forEach(d => { const c = el('div', 'wkcol' + (d.ds === d0 ? ' today' : '')); const bars = el('div', 'wkbars');
+    const f = el('div', 'wkbar foco'); f.style.height = (d.focus/max*100) + '%'; f.title = `Foco: ${fmtMin(d.focus)}`; bars.append(f);
+    if (d.meet != null) { const m = el('div', 'wkbar agenda'); m.style.height = (d.meet/max*100) + '%'; m.title = `Agenda: ${fmtMin(d.meet)}`; bars.append(m); }
+    c.append(el('span', 'wkval', d.focus ? fmtMin(d.focus).replace(' min', 'm').replace(' h', 'h') : ''), bars, el('span', 'wkday', new Intl.DateTimeFormat('es', { weekday: 'short' }).format(new Date(d.ds)).replace('.', ''))); cols.append(c); });
+  wk.replaceChildren(cols);
+  const wFocus = days.reduce((a, d) => a + d.focus, 0), wMeet = W.events ? days.reduce((a, d) => a + d.meet, 0) : null;
+  $('stWeekNote').textContent = `Esta semana: ${fmtMin(wFocus)} de foco` + (wMeet != null ? ` y ${fmtMin(wMeet)} ocupados en tu agenda.` : '.') + (W.events ? '' : gg.hasToken() ? ' Cargando tu agenda…' : ' Conecta Google Calendar para comparar con tu agenda.');
+  /* Por área */
+  const weekS = ST.sessions.filter(x => x.end >= S7), byArea = DATA.map(a => ({ a, m: weekS.filter(x => a.projects.some(p => p.id === x.pid)).reduce((s, x) => s + (x.min || 0), 0) })).filter(x => x.m > 0).sort((x, y) => y.m - x.m);
+  const amax = Math.max(1, ...byArea.map(x => x.m));
+  $('stAreas').replaceChildren(...(byArea.length ? byArea.map(({ a, m }) => { const row = el('div', 'row arow'); const g = el('div', 'grow'); g.append(el('p', 't1', a.name)); const tr = el('div', 'abar'); const fill = el('span'); fill.style.width = (m/amax*100) + '%'; fill.style.background = a.color; tr.append(fill); g.append(tr); row.append(g, el('span', 'aval', fmtMin(m))); return row; })
+    : [infoRow('Todavía no hay bloques de foco esta semana.')]));
+  /* Bosque */
+  const alive = ST.trees.filter(t => !t.dead), young = alive.filter(t => (t.young ?? 1) < 1).length, dead = ST.trees.length - alive.length, totalMin = ST.sessions.reduce((a, x) => a + (x.min || 0), 0);
+  $('stForest').replaceChildren(...[[String(alive.length - young), 'árboles adultos'], [String(young), 'árboles jóvenes'], [String(dead), 'árboles secos'], [fmtMin(totalMin), `de foco (${KEEP_DAYS} días)`]].map(([a, b]) => { const d = el('div', 'stfact'); d.append(el('b', null, a), el('span', null, b)); return d; }));
+  loadWeekEvents(); }
+
+/* ================= Música para concentrarte (YouTube Music / YouTube) ================= */
+const M = { cur: null };
+function parseMusic(url){ try { const u = new URL(String(url).trim()); if (!/(^|\.)youtube\.com$|^youtu\.be$/.test(u.hostname)) return null;
+  const list = u.searchParams.get('list'), v = u.hostname === 'youtu.be' ? u.pathname.slice(1) : u.searchParams.get('v'), vOk = v && /^[\w-]{11}$/.test(v) ? v : null;
+  if (list && /^[\w-]{10,80}$/.test(list)) return { list, v: vOk }; if (vOk) return { v: vOk }; return null; } catch (e) { return null; } }
+const musicOpenUrl = (m) => m.list ? `https://music.youtube.com/playlist?list=${encodeURIComponent(m.list)}` : `https://music.youtube.com/watch?v=${encodeURIComponent(m.v)}`;
+const musicEmbedUrl = (m) => (m.list ? `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(m.list)}` : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(m.v)}`) + (m.list ? '&' : '?') + 'autoplay=1&playsinline=1&rel=0';
+function renderMusic(){ $('mLabel').textContent = M.cur ? (M.cur.label || 'Tu música') : 'Música para concentrarte';
+  const has = !!M.cur; $('mHas').hidden = !has; $('mEdit').hidden = has && !M.editing; if (has) { $('mName').textContent = M.cur.label || 'Tu música'; $('mOpen').href = musicOpenUrl(M.cur); } $('mErr').textContent = ''; }
+function setMusic(m, label){ M.cur = m ? { ...m, label: (label || '').slice(0, 60) || 'Tu música' } : null; M.editing = false; savePrefs(); renderMusic(); }
+$('mChip').addEventListener('click', () => { M.editing = !M.cur; renderMusic(); $('musicDlg').hidden = false; });
+$('mClose').addEventListener('click', () => { $('musicDlg').hidden = true; });
+$('musicDlg').addEventListener('click', (e) => { if (e.target === e.currentTarget) $('musicDlg').hidden = true; });
+$('mChange').addEventListener('click', () => { M.editing = true; renderMusic(); $('mUrl').value = ''; $('mUrl').focus(); });
+$('mSave').addEventListener('click', () => { const m = parseMusic($('mUrl').value); if (!m) { $('mErr').textContent = 'Ese enlace no es de YouTube Music ni de YouTube. Copia el enlace con «Compartir → Copiar enlace».'; return; } setMusic(m, $('mNameIn').value.trim() || 'Mi playlist de concentración'); });
+$('mPreset').addEventListener('click', () => setMusic({ v: 'jfKfPfyJRdk' }, 'Lofi Girl · radio 24/7'));
+$('mOpen').addEventListener('click', () => { awayExempt = true; $('musicDlg').hidden = true; });
+$('mHere').addEventListener('click', () => { if (!M.cur) return; $('mFrame').src = musicEmbedUrl(M.cur); $('miniPlayer').hidden = false; document.documentElement.classList.add('has-player'); $('musicDlg').hidden = true; mainSvg = ''; renderFocus(); });
+$('mStop').addEventListener('click', () => { $('mFrame').src = 'about:blank'; $('miniPlayer').hidden = true; document.documentElement.classList.remove('has-player'); mainSvg = ''; renderFocus(); });
+
+/* ================= Instalar la app en este dispositivo ================= */
+let installEvt = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; renderInstall(); });
+addEventListener('appinstalled', () => { installEvt = null; renderInstall(); });
+function renderInstall(){ const t = $('instText'), b = $('instBtn'); if (!t) return; const ua = navigator.userAgent, sa = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), mac = /Macintosh/.test(ua) && !ios, safari = /Safari/.test(ua) && !/Chrome|CriOS|Edg|FxiOS|Firefox/.test(ua);
+  b.hidden = !installEvt || sa;
+  t.textContent = sa ? 'Ya está instalada aquí: abre al instante, funciona sin conexión y se actualiza sola.'
+    : installEvt ? 'Instálala para abrirla como una app, más rápida y sin conexión.'
+    : ios ? 'En Safari: botón Compartir → «Añadir a pantalla de inicio».'
+    : mac && safari ? 'En Safari: menú Archivo → «Añadir al Dock».'
+    : /Firefox/.test(ua) ? 'Firefox no instala apps web: ábrela en Chrome, Edge o Safari para instalarla.'
+    : 'En Chrome o Edge: menú ⋮ → «Instalar Bosque» (o el icono de instalar en la barra de direcciones).'; }
+$('instBtn').addEventListener('click', async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; renderInstall(); });
+
 /* ================= Diagnóstico (Cuentas) ================= */
 function safeAreas(){ const p = document.createElement('div'); p.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
   document.body.appendChild(p); const c = getComputedStyle(p), r = [c.paddingTop, c.paddingBottom].map(v => Math.round(parseFloat(v) || 0)); p.remove(); return r; }
@@ -1044,11 +1145,12 @@ $('signOutBtn').addEventListener('click', async () => {
 function confirmSignOut(){ toast('Termina o suelta el árbol que está creciendo antes de cerrar sesión.'); return false; }
 function enterAs(user){
   LOCAL_KEY = 'bp-local-v1:' + user.uid; sync.uid = user.uid;
-  ST.areas = null; ST.trees = []; ST.prefs = {}; loadLocal(); applyPrefsValues();
+  ST.areas = null; ST.trees = []; ST.sessions = []; ST.prefs = {}; loadLocal(); applyPrefsValues();
   if (ST.prefs.theme && THEMES[ST.prefs.theme] && ST.prefs.theme !== theme) applyTheme(ST.prefs.theme);
   setStructure(ST.areas && ST.areas.length ? ST.areas : DEFAULT_AREAS); afterRestore(); refreshAll(); renderClockCard();
   $('acctRow').hidden = false; sync.email = user.email || ''; $('acctName').textContent = user.displayName || 'Cuenta de Google';
-  gate.hidden = true; setSyncState('connecting'); startCloud(user.uid);
+  gate.hidden = true; setSyncState('connecting'); startCloud(user.uid); renderMusic();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
   if (G_RETURN && G_RETURN.ok) { G.on = true; savePrefs(); }
   if (G_RETURN && G_RETURN.error && G_RETURN.error !== 'state') toast(G_RETURN.error === 'access_denied' ? 'No diste permiso en Google. Puedes intentarlo de nuevo en Hoy.' : 'Google no pudo conectar: ' + G_RETURN.error);
   G_RETURN = null; renderGoogle(); if (!$('v-hoy').hidden) gLoad(true); }

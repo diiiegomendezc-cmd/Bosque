@@ -44,17 +44,19 @@ async function api(url, opts = {}){
 }
 const okColor = (c) => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#8ab4f8';
 
-/* Eventos de hoy de todos los calendarios visibles en tu Google Calendar (incluye los suscritos por enlace: iCloud, Outlook…) */
-export async function todayEvents(){
-  const d0 = new Date(); d0.setHours(0, 0, 0, 0); const d1 = new Date(d0); d1.setDate(d1.getDate() + 1);
+/* Eventos entre dos fechas de todos los calendarios visibles en tu Google Calendar (incluye los suscritos por enlace: iCloud, Outlook…) */
+const localDay = (ymd) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+export async function eventsBetween(from, to){
   const cals = ((await api('https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=reader&maxResults=50')).items || []).filter(c => c.selected !== false && !c.hidden && !c.deleted);
-  const q = `timeMin=${encodeURIComponent(d0.toISOString())}&timeMax=${encodeURIComponent(d1.toISOString())}&singleEvents=true&orderBy=startTime&maxResults=50`;
-  const lists = await Promise.all(cals.map(c => api(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(c.id)}/events?${q}`).then(r => (r.items || []).filter(e => e.status !== 'cancelled').map(e => {
-    const allDay = !!(e.start && e.start.date), s = allDay ? d0.getTime() : Date.parse(e.start.dateTime), en = allDay ? d1.getTime() : Date.parse(e.end && e.end.dateTime || e.start.dateTime);
-    return { id: c.id + '|' + e.id, title: String(e.summary || '(Sin título)'), start: s, end: en, allDay, cal: String(c.summaryOverride || c.summary || ''), calId: c.id, color: okColor(c.backgroundColor) };
+  const q = `timeMin=${encodeURIComponent(new Date(from).toISOString())}&timeMax=${encodeURIComponent(new Date(to).toISOString())}&singleEvents=true&orderBy=startTime&maxResults=250`;
+  const lists = await Promise.all(cals.map(c => api(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(c.id)}/events?${q}`).then(r => (r.items || []).filter(e => e.status !== 'cancelled' && e.start).map(e => {
+    const allDay = !!e.start.date, s = allDay ? localDay(e.start.date) : Date.parse(e.start.dateTime), en = allDay ? localDay((e.end && e.end.date) || e.start.date) : Date.parse((e.end && e.end.dateTime) || e.start.dateTime);
+    return { id: c.id + '|' + e.id, title: String(e.summary || '(Sin título)'), start: s, end: Math.max(en, s), allDay, cal: String(c.summaryOverride || c.summary || ''), calId: c.id, color: okColor(c.backgroundColor) };
   })).catch(() => [])));
   return { events: lists.flat().sort((a, b) => (b.allDay - a.allDay) || a.start - b.start), calendars: cals.map(c => ({ id: c.id, name: String(c.summaryOverride || c.summary || ''), color: okColor(c.backgroundColor) })) };
 }
+export function todayEvents(){ const d0 = new Date(); d0.setHours(0, 0, 0, 0); const d1 = new Date(d0); d1.setDate(d1.getDate() + 1);
+  return eventsBetween(d0.getTime(), d1.getTime()).then(r => ({ ...r, events: r.events.filter(e => !e.allDay || (e.start <= d0.getTime() && e.end > d0.getTime()) || (e.start >= d0.getTime() && e.start < d1.getTime())) })); }
 
 /* Tareas pendientes de tus listas de Google Tasks */
 export async function openTasks(){

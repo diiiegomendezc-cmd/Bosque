@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com https://tasks.googleapis.com https://oauth2.googleapis.com http://localhost:9099 http://localhost:8080 ws://localhost:8080; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com http://localhost:9099; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com https://tasks.googleapis.com https://oauth2.googleapis.com http://localhost:9099 http://localhost:8080 ws://localhost:8080; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com https://www.youtube-nocookie.com https://www.youtube.com http://localhost:9099; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="e4aa37af24">
+<meta name="app-version" content="86e3941b6a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="fonts/fonts.css?v=e4aa37af24">
+<link rel="stylesheet" href="fonts/fonts.css?v=86e3941b6a">
 <style>
 html,body{margin:0;padding:0;background:#000}
 body{font:14px 'Inter',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
@@ -307,6 +307,61 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
 #errbar{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:100;background:#7a1d1d;color:#fff;border:1px solid #ff8a80;border-radius:14px;padding:12px 14px;font:600 13px/1.4 var(--body);text-align:left;cursor:pointer}
 .diag{margin:0 16px 12px;padding:12px;background:#000;border:1px solid var(--line);border-radius:10px;color:var(--muted);font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 
+/* Progreso */
+.sthero{display:flex;align-items:center;gap:18px;padding:18px}
+.stbig{margin:0;font-family:var(--display);font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.stfacts,.stgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:10px}
+.stfact{background:var(--chip);border-radius:12px;padding:9px 11px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stfact b{font-family:var(--display);font-size:17px;white-space:nowrap}
+.stfact span{font-size:12px;color:var(--muted)}
+.stsec{display:flex;flex-direction:column;gap:10px}
+.stsec .t2:empty{display:none}
+.tl{padding:14px 14px 8px;display:flex;flex-direction:column;gap:8px}
+.tlrow{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:8px}
+.tllab{font-size:12px;color:var(--muted);font-weight:600}
+.tltrack{position:relative;height:26px;background:#111;border-radius:8px;overflow:hidden}
+.tlblk{position:absolute;top:3px;bottom:3px;border-radius:5px;min-width:3px}
+.tlblk.foco{background:#7FB069}
+.tlblk.agenda{background:#6b6f78;opacity:.85}
+.tlnow{position:absolute;top:0;bottom:0;width:2px;background:var(--sun)}
+.tlaxis{position:relative;height:16px;margin-left:70px;font-size:11px;color:var(--muted)}
+.tlaxis span{position:absolute;transform:translateX(-50%)}
+.legend{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.lg{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:6px}
+.lg.foco,.wkbar.foco{background:#7FB069}
+.lg.agenda,.wkbar.agenda{background:#6b6f78}
+.wk{padding:16px 12px 10px}
+.wkcols{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:180px;align-items:end;padding-top:18px}
+.wkcol{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;min-width:0}
+.wkbars{display:flex;align-items:flex-end;gap:3px;height:calc(100% - 38px);width:100%;justify-content:center}
+.wkbar{width:min(16px,40%);border-radius:4px 4px 0 0;min-height:2px}
+.wkval{font-size:11px;color:var(--ink);font-weight:600;min-height:14px;white-space:nowrap}
+.wkday{font-size:12px;color:var(--muted);text-transform:capitalize}
+.wkcol.today .wkday{color:var(--sun);font-weight:700}
+.wkgoal{position:absolute;left:0;right:0;bottom:calc(20px + (100% - 56px) * var(--r,0));border-top:1px dashed rgba(235,200,114,.55);pointer-events:none}
+.wkgoal span{position:absolute;left:0;top:-15px;font-size:10px;color:var(--sun)}
+.arow{gap:14px}
+.abar{height:8px;background:#151515;border-radius:4px;overflow:hidden;margin-top:6px}
+.abar span{display:block;height:100%;border-radius:4px}
+.aval{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Música */
+.music-chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:#000;color:var(--muted);font-size:14px;font-weight:600;cursor:pointer;max-width:100%}
+.music-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.music-chip:hover{color:var(--ink)}
+.msheet{text-align:left;align-items:stretch}
+.msheet h2{text-align:center}
+.mblock{display:flex;flex-direction:column;gap:10px}
+.mname{margin:0;text-align:center;font-family:var(--display);font-size:18px;color:var(--ink)!important}
+.mbtn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.minput{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);padding:0 12px;font:inherit;font-size:16px;width:100%;box-sizing:border-box}
+.merr{color:#ff8a80!important;font-size:13px!important;min-height:0}
+.merr:empty{display:none}
+.miniplayer{position:relative;width:min(92vw,360px);aspect-ratio:16/9;min-height:200px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#000;flex:none}
+.miniplayer iframe{width:100%;height:100%;border:0;display:block}
+.miniplayer .xbtn{position:absolute;top:6px;right:6px;width:34px;height:34px;font-size:18px;background:rgba(0,0,0,.75)}
+.has-player .fclock{height:min(22vh,200px)}
+.has-player .focus{gap:10px}
+
 </style>
 </head>
 <body>
@@ -315,6 +370,7 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
     <a class="tab" href="#hoy" data-view="hoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Hoy</a>
     <a class="tab" href="#foco" data-view="foco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 14.5 15.5"/><line x1="10" y1="2" x2="14" y2="2"/></svg>Foco</a>
     <a class="tab" href="#bosque" data-view="bosque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 20.5 7 20.5 17 12 22 3.5 17 3.5 7"/><path d="M12 16v-5"/><circle cx="12" cy="9" r="2.5"/></svg>Bosque</a>
+    <a class="tab" href="#progreso" data-view="progreso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="5"/><line x1="19" y1="20" x2="19" y2="9"/></svg>Progreso</a>
     <a class="tab" href="#areas" data-view="areas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>Áreas</a>
     <a class="tab" href="#cuentas" data-view="cuentas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Cuentas</a>
   </nav>
@@ -347,6 +403,8 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
     <section class="view" id="v-foco" hidden>
       <div class="focus">
         <button class="ftask" type="button" id="fWhat" aria-label="Cambiar proyecto y tarea"><i id="fWhatDot"></i><span><b id="fWhatT"></b> <span id="fWhatP"></span></span></button>
+        <button class="music-chip" type="button" id="mChip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span id="mLabel">Música para concentrarte</span></button>
+        <div class="miniplayer" id="miniPlayer" hidden><iframe id="mFrame" title="Música" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe><button class="xbtn" type="button" id="mStop" aria-label="Detener la música">×</button></div>
         <div class="fclock" id="fClock" role="timer" aria-live="off" title="Toca para pantalla completa"></div>
         <div class="dots" id="fDots" aria-label="Ciclos completados"></div>
         <div class="fbar">
@@ -420,6 +478,18 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
       <div id="loading">Plantando tu bosque…</div>
     </section>
 
+    <!-- PROGRESO -->
+    <section class="view" id="v-progreso" hidden>
+      <div class="page">
+        <header><p class="eyebrow" id="stDate"></p><h1>Progreso</h1></header>
+        <div class="card sthero"><div id="stRing"></div><div class="grow"><p class="stbig" id="stToday">0 min</p><p class="t2" id="stGoal"></p><div class="stfacts" id="stFacts"></div></div></div>
+        <section class="stsec"><h2>Hoy: agenda y foco</h2><div class="card tl" id="stTimeline"></div><p class="t2" id="stTlNote"></p></section>
+        <section class="stsec"><div class="shead"><h2>Últimos 7 días</h2><span class="legend"><i class="lg foco"></i>Foco <i class="lg agenda"></i>Agenda</span></div><div class="card wk" id="stWeek"></div><p class="t2" id="stWeekNote"></p></section>
+        <section class="stsec"><h2>Por área esta semana</h2><div class="card list" id="stAreas"></div></section>
+        <section class="stsec"><h2>Tu bosque</h2><div class="stgrid" id="stForest"></div></section>
+      </div>
+    </section>
+
     <!-- ÁREAS -->
     <section class="view" id="v-areas" hidden>
       <div class="page">
@@ -447,6 +517,8 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
             <ol><li>Abre <b>outlook.office.com</b> → <b>Configuración</b> (rueda) → <b>Calendario</b> → <b>Calendarios compartidos</b> → <b>Publicar un calendario</b>.</li><li>Elige tu calendario, permiso <b>Puede ver cuándo estoy ocupado</b> o <b>Puede ver títulos y ubicaciones</b>, y toca <b>Publicar</b>. Copia el enlace <b>ICS</b>.</li><li>En <b>calendar.google.com</b> → <b>Otros calendarios</b> → <b>+</b> → <b>Desde URL</b>, pégalo y agrégalo.</li></ol>
             <p class="t2">Si no aparece la opción de publicar, tu empresa la tiene bloqueada. Revisa antes que la política de tu empresa permita copiar el calendario del trabajo a una cuenta personal.</p></details>
         </div>
+        <h2>Instalar la app</h2>
+        <div class="card list"><div class="row"><span class="bar" style="background:var(--sun)"></span><div class="grow"><p class="t1">En este dispositivo</p><p class="t2" id="instText"></p></div><button class="btn primary smallbtn" type="button" id="instBtn" hidden>Instalar</button></div></div>
         <h2>Ayuda</h2>
         <div class="card list">
           <details class="row hint" id="diagBox"><summary><span class="bar" style="background:#555"></span><span class="grow"><span class="t1">Diagnóstico</span><span class="t2">Si algo no funciona, abre esto y mándame una foto</span></span></summary>
@@ -462,6 +534,29 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
     <p class="zen-hint" id="zHint" hidden>Toca la pantalla para ver los controles</p>
     <div class="zen-stage" id="zenStage"><div class="zen-face" id="zenFace" role="timer" aria-live="off"></div><p class="zen-meta" id="zenMeta"></p></div>
     <div class="zen-ctl"><button type="button" id="zPause">Pausar</button><button type="button" id="zEnd">Terminar árbol</button><button type="button" id="zExit">Salir</button></div>
+  </div>
+  <div class="modal" id="musicDlg" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="sheet msheet">
+      <h2 id="mTitle">Música para concentrarte</h2>
+      <div id="mHas" class="mblock" hidden>
+        <p class="mname" id="mName"></p>
+        <div class="gacts">
+          <a class="btn primary mbtn" id="mOpen" href="#" target="_blank" rel="noopener noreferrer">Abrir en YouTube Music</a>
+          <button class="btn" type="button" id="mHere">Reproducir aquí</button>
+          <button class="linkbtn" type="button" id="mChange">Cambiar de música</button>
+        </div>
+        <p class="t2">En el iPhone suena mejor desde la app de YouTube Music: sigue sonando con la pantalla bloqueada. «Reproducir aquí» suena mientras la app esté abierta (por ejemplo, con el reloj en pantalla completa).</p>
+      </div>
+      <div id="mEdit" class="mblock">
+        <a class="btn mbtn" href="https://music.youtube.com/search?q=deep%20work%20focus%20music" target="_blank" rel="noopener noreferrer">Buscar playlists de deep work</a>
+        <p class="t2">Elige una playlist, toca <b>Compartir → Copiar enlace</b> y pégalo aquí:</p>
+        <input class="minput" id="mUrl" type="url" inputmode="url" placeholder="https://music.youtube.com/playlist?list=…" autocomplete="off">
+        <input class="minput" id="mNameIn" type="text" maxlength="60" placeholder="Nombre (opcional), p. ej. Deep Work">
+        <p class="merr" id="mErr" role="alert"></p>
+        <div class="gacts"><button class="btn primary" type="button" id="mSave">Guardar</button><button class="btn" type="button" id="mPreset">Usar Lofi Girl (radio 24/7)</button></div>
+      </div>
+      <button class="linkbtn" type="button" id="mClose">Listo</button>
+    </div>
   </div>
   <div class="modal" id="phaseDlg" hidden role="dialog" aria-modal="true" aria-labelledby="pTitle">
     <div class="sheet">
@@ -497,6 +592,6 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
     <p class="gmsg" id="gMsg" role="status"></p>
   </div>
 </div>
-<script type="module" src="app.js?v=e4aa37af24"></script>
+<script type="module" src="app.js?v=86e3941b6a"></script>
 </body>
 </html>

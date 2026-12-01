@@ -14,7 +14,7 @@ const CSP = [
   "font-src 'self'",
   "img-src 'self' data: blob:",
   "connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com https://tasks.googleapis.com https://oauth2.googleapis.com http://localhost:9099 http://localhost:8080 ws://localhost:8080",
-  "frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com http://localhost:9099",
+  "frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com https://www.youtube-nocookie.com https://www.youtube.com http://localhost:9099",
   "worker-src 'self'", "manifest-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'none'"
 ].join('; ');
 const html = `<!doctype html>
@@ -63,10 +63,22 @@ self.addEventListener('notificationclick', (e) => { e.notification.close();
 /* Notificaciones enviadas desde el servidor (para avisar con el teléfono bloqueado) */
 self.addEventListener('push', (e) => { let d = {}; try { d = e.data ? e.data.json() : {}; } catch (err) {}
   e.waitUntil(self.registration.showNotification(d.title || 'Bosque', { body: d.body || 'Terminó tu bloque. Toca para elegir qué sigue.', tag: 'bosque-fase', renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', vibrate: [300, 150, 300, 150, 300] })); });
+/* Estrategia de caché:
+   - Archivos con versión (app, fuentes, iconos): se sirven desde el dispositivo al instante (no cambian nunca).
+   - La página (index.html): se pide al servidor con un límite de 3 s; sin conexión o red lenta, se usa la copia guardada.
+   - Nada de Google/Firebase pasa por aquí: tus datos no se guardan en esta caché. */
+const isVersioned = (u) => u.searchParams.has('v') || /\/(fonts|icons)\//.test(u.pathname);
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  /* Siempre pide la versión más reciente al servidor (sin la caché del navegador); sin conexión usa la copia guardada */
-  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((r) => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, cp)); } return r; }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('index.html'))));
+  if (isVersioned(u)) {
+    e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((r) => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, cp)); } return r; })));
+    return;
+  }
+  const net = fetch(e.request, { cache: 'no-cache' }).then((r) => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then((c) => c.put(e.request.mode === 'navigate' ? './' : e.request, cp)); } return r; });
+  const fallback = () => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('./') || caches.match('index.html'));
+  e.respondWith(new Promise((res) => { let done = false;
+    const t = setTimeout(() => fallback().then((r) => { if (r && !done) { done = true; res(r); } }), 3000);
+    net.then((r) => { if (!done) { done = true; clearTimeout(t); res(r); } }).catch(() => fallback().then((r) => { if (!done) { done = true; clearTimeout(t); res(r || Response.error()); } })); }));
 });
 `);
 console.log('build ok · version', version);

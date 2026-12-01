@@ -3,7 +3,7 @@
    Las reglas (firestore.rules) solo dejan leer y escribir esa ruta a la cuenta dueña. */
 import { initializeApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithCredential, signOut, browserLocalPersistence, setPersistence } from 'firebase/auth';
-import { initializeFirestore, connectFirestoreEmulator, persistentLocalCache, persistentMultipleTabManager, doc, collection, setDoc, onSnapshot, terminate, clearIndexedDbPersistence } from 'firebase/firestore';
+import { initializeFirestore, connectFirestoreEmulator, persistentLocalCache, persistentMultipleTabManager, doc, collection, setDoc, onSnapshot, terminate, clearIndexedDbPersistence, query, where } from 'firebase/firestore';
 
 let app = null, auth = null, db = null;
 
@@ -41,8 +41,12 @@ function wrapDoc(ref){
     collection: (name) => wrapCol(collection(ref, name))
   };
 }
+function wrapQuery(q){
+  return { onSnapshot: (next, err) => onSnapshot(q, { includeMetadataChanges: true }, (s) => next({ docs: s.docs.map(d => ({ id: d.id, data: () => d.data() })), metadata: snapMeta(s) }), err) };
+}
 function wrapCol(ref){
   return {
+    where: (f, op, v) => wrapQuery(query(ref, where(f, op, v))),
     doc: (id) => wrapDoc(doc(ref, id)),
     onSnapshot: (next, err) => onSnapshot(ref, { includeMetadataChanges: true }, (s) => next({ docs: s.docs.map(d => ({ id: d.id, data: () => d.data() })), metadata: snapMeta(s) }), err)
   };

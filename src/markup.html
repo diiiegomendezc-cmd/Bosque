@@ -3,6 +3,7 @@
     <a class="tab" href="#hoy" data-view="hoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Hoy</a>
     <a class="tab" href="#foco" data-view="foco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 14.5 15.5"/><line x1="10" y1="2" x2="14" y2="2"/></svg>Foco</a>
     <a class="tab" href="#bosque" data-view="bosque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 20.5 7 20.5 17 12 22 3.5 17 3.5 7"/><path d="M12 16v-5"/><circle cx="12" cy="9" r="2.5"/></svg>Bosque</a>
+    <a class="tab" href="#progreso" data-view="progreso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="5"/><line x1="19" y1="20" x2="19" y2="9"/></svg>Progreso</a>
     <a class="tab" href="#areas" data-view="areas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>Áreas</a>
     <a class="tab" href="#cuentas" data-view="cuentas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Cuentas</a>
   </nav>
@@ -35,6 +36,8 @@
     <section class="view" id="v-foco" hidden>
       <div class="focus">
         <button class="ftask" type="button" id="fWhat" aria-label="Cambiar proyecto y tarea"><i id="fWhatDot"></i><span><b id="fWhatT"></b> <span id="fWhatP"></span></span></button>
+        <button class="music-chip" type="button" id="mChip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span id="mLabel">Música para concentrarte</span></button>
+        <div class="miniplayer" id="miniPlayer" hidden><iframe id="mFrame" title="Música" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe><button class="xbtn" type="button" id="mStop" aria-label="Detener la música">×</button></div>
         <div class="fclock" id="fClock" role="timer" aria-live="off" title="Toca para pantalla completa"></div>
         <div class="dots" id="fDots" aria-label="Ciclos completados"></div>
         <div class="fbar">
@@ -108,6 +111,18 @@
       <div id="loading">Plantando tu bosque…</div>
     </section>
 
+    <!-- PROGRESO -->
+    <section class="view" id="v-progreso" hidden>
+      <div class="page">
+        <header><p class="eyebrow" id="stDate"></p><h1>Progreso</h1></header>
+        <div class="card sthero"><div id="stRing"></div><div class="grow"><p class="stbig" id="stToday">0 min</p><p class="t2" id="stGoal"></p><div class="stfacts" id="stFacts"></div></div></div>
+        <section class="stsec"><h2>Hoy: agenda y foco</h2><div class="card tl" id="stTimeline"></div><p class="t2" id="stTlNote"></p></section>
+        <section class="stsec"><div class="shead"><h2>Últimos 7 días</h2><span class="legend"><i class="lg foco"></i>Foco <i class="lg agenda"></i>Agenda</span></div><div class="card wk" id="stWeek"></div><p class="t2" id="stWeekNote"></p></section>
+        <section class="stsec"><h2>Por área esta semana</h2><div class="card list" id="stAreas"></div></section>
+        <section class="stsec"><h2>Tu bosque</h2><div class="stgrid" id="stForest"></div></section>
+      </div>
+    </section>
+
     <!-- ÁREAS -->
     <section class="view" id="v-areas" hidden>
       <div class="page">
@@ -135,6 +150,8 @@
             <ol><li>Abre <b>outlook.office.com</b> → <b>Configuración</b> (rueda) → <b>Calendario</b> → <b>Calendarios compartidos</b> → <b>Publicar un calendario</b>.</li><li>Elige tu calendario, permiso <b>Puede ver cuándo estoy ocupado</b> o <b>Puede ver títulos y ubicaciones</b>, y toca <b>Publicar</b>. Copia el enlace <b>ICS</b>.</li><li>En <b>calendar.google.com</b> → <b>Otros calendarios</b> → <b>+</b> → <b>Desde URL</b>, pégalo y agrégalo.</li></ol>
             <p class="t2">Si no aparece la opción de publicar, tu empresa la tiene bloqueada. Revisa antes que la política de tu empresa permita copiar el calendario del trabajo a una cuenta personal.</p></details>
         </div>
+        <h2>Instalar la app</h2>
+        <div class="card list"><div class="row"><span class="bar" style="background:var(--sun)"></span><div class="grow"><p class="t1">En este dispositivo</p><p class="t2" id="instText"></p></div><button class="btn primary smallbtn" type="button" id="instBtn" hidden>Instalar</button></div></div>
         <h2>Ayuda</h2>
         <div class="card list">
           <details class="row hint" id="diagBox"><summary><span class="bar" style="background:#555"></span><span class="grow"><span class="t1">Diagnóstico</span><span class="t2">Si algo no funciona, abre esto y mándame una foto</span></span></summary>
@@ -150,6 +167,29 @@
     <p class="zen-hint" id="zHint" hidden>Toca la pantalla para ver los controles</p>
     <div class="zen-stage" id="zenStage"><div class="zen-face" id="zenFace" role="timer" aria-live="off"></div><p class="zen-meta" id="zenMeta"></p></div>
     <div class="zen-ctl"><button type="button" id="zPause">Pausar</button><button type="button" id="zEnd">Terminar árbol</button><button type="button" id="zExit">Salir</button></div>
+  </div>
+  <div class="modal" id="musicDlg" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="sheet msheet">
+      <h2 id="mTitle">Música para concentrarte</h2>
+      <div id="mHas" class="mblock" hidden>
+        <p class="mname" id="mName"></p>
+        <div class="gacts">
+          <a class="btn primary mbtn" id="mOpen" href="#" target="_blank" rel="noopener noreferrer">Abrir en YouTube Music</a>
+          <button class="btn" type="button" id="mHere">Reproducir aquí</button>
+          <button class="linkbtn" type="button" id="mChange">Cambiar de música</button>
+        </div>
+        <p class="t2">En el iPhone suena mejor desde la app de YouTube Music: sigue sonando con la pantalla bloqueada. «Reproducir aquí» suena mientras la app esté abierta (por ejemplo, con el reloj en pantalla completa).</p>
+      </div>
+      <div id="mEdit" class="mblock">
+        <a class="btn mbtn" href="https://music.youtube.com/search?q=deep%20work%20focus%20music" target="_blank" rel="noopener noreferrer">Buscar playlists de deep work</a>
+        <p class="t2">Elige una playlist, toca <b>Compartir → Copiar enlace</b> y pégalo aquí:</p>
+        <input class="minput" id="mUrl" type="url" inputmode="url" placeholder="https://music.youtube.com/playlist?list=…" autocomplete="off">
+        <input class="minput" id="mNameIn" type="text" maxlength="60" placeholder="Nombre (opcional), p. ej. Deep Work">
+        <p class="merr" id="mErr" role="alert"></p>
+        <div class="gacts"><button class="btn primary" type="button" id="mSave">Guardar</button><button class="btn" type="button" id="mPreset">Usar Lofi Girl (radio 24/7)</button></div>
+      </div>
+      <button class="linkbtn" type="button" id="mClose">Listo</button>
+    </div>
   </div>
   <div class="modal" id="phaseDlg" hidden role="dialog" aria-modal="true" aria-labelledby="pTitle">
     <div class="sheet">
