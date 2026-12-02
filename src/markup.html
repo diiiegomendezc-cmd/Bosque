@@ -128,7 +128,7 @@
         <section class="stsec"><h2>Hoy: agenda y foco</h2><div class="card tl" id="stTimeline"></div><p class="t2" id="stTlNote"></p></section>
         <section class="stsec"><div class="shead"><h2>Últimos 7 días</h2><span class="legend"><i class="lg foco"></i>Foco <i class="lg agenda"></i>Agenda</span></div><div class="card wk" id="stWeek"></div><p class="t2" id="stWeekNote"></p></section>
         <section class="stsec"><h2>Por área esta semana</h2><div class="card list" id="stAreas"></div></section>
-        <section class="stsec"><h2>Tu bosque</h2><div class="stgrid" id="stForest"></div></section>
+        <section class="stsec"><div class="shead"><h2>Tu bosque</h2><button class="linkbtn" type="button" id="stTrees">Ver y editar tus árboles</button></div><div class="stgrid" id="stForest"></div></section>
       </div>
     </section>
 
@@ -198,6 +198,55 @@
         <div class="gacts"><button class="btn primary" type="button" id="mSave">Guardar</button><button class="btn" type="button" id="mPreset">Usar Lofi Girl (radio 24/7)</button></div>
       </div>
       <button class="linkbtn" type="button" id="mClose">Listo</button>
+    </div>
+  </div>
+  <div class="modal" id="doneDlg" hidden role="dialog" aria-modal="true" aria-labelledby="dTitle">
+    <div class="sheet tsheet">
+      <h2 id="dTitle">¡Nació un árbol!</h2>
+      <p id="dSub"></p>
+      <p class="flabel">¿Cómo te fue?</p>
+      <div class="moods" id="dMoods" role="group" aria-label="Cómo te fue"></div>
+      <textarea class="minput tarea" id="dNote" maxlength="500" rows="3" placeholder="Una nota para tu yo del futuro (opcional)"></textarea>
+      <div class="gacts">
+        <button class="btn primary" type="button" id="dMore">Guardar y seguir con esta tarea</button>
+        <button class="btn" type="button" id="dForest">Guardar y ver mi bosque</button>
+        <button class="linkbtn" type="button" id="dSkip">Saltar</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="treeDlg" hidden role="dialog" aria-modal="true" aria-labelledby="tTitle">
+    <div class="sheet tsheet">
+      <h2 id="tTitle">Tu árbol</h2>
+      <p id="tMeta"></p>
+      <label class="field">Tarea<input class="minput" id="tTask" type="text" maxlength="80"></label>
+      <label class="field">Proyecto<select class="minput" id="tProj"></select></label>
+      <p class="t2" id="tGroupHint" hidden></p>
+      <p class="flabel">¿Cómo te fue?</p>
+      <div class="moods" id="tMoods" role="group" aria-label="Cómo te fue"></div>
+      <label class="field">Nota<textarea class="minput tarea" id="tNote" maxlength="500" rows="3" placeholder="Sin nota"></textarea></label>
+      <div class="gacts">
+        <button class="btn primary" type="button" id="tSave">Guardar</button>
+        <button class="btn" type="button" id="tCont">Continuar esta tarea</button>
+        <button class="btn danger" type="button" id="tDel">Borrar árbol</button>
+        <button class="linkbtn" type="button" id="tClose">Cerrar</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="noteDlg" hidden role="dialog" aria-modal="true" aria-labelledby="nTask">
+    <div class="sheet notepaper">
+      <div class="nemoji" id="nEmoji" aria-hidden="true"></div>
+      <h2 id="nTask"></h2>
+      <p class="t2" id="nMeta"></p>
+      <p class="ntext" id="nText"></p>
+      <div class="gacts"><button class="btn" type="button" id="nEdit">Editar</button><button class="linkbtn" type="button" id="nClose">Cerrar</button></div>
+    </div>
+  </div>
+  <div class="modal" id="treesDlg" hidden role="dialog" aria-modal="true" aria-labelledby="treesTitle">
+    <div class="sheet tsheet">
+      <h2 id="treesTitle">Tus árboles</h2>
+      <p>Toca uno para editarlo, añadir una nota o continuar su tarea.</p>
+      <div class="card list tlist" id="treesList"></div>
+      <button class="linkbtn" type="button" id="treesClose">Cerrar</button>
     </div>
   </div>
   <div class="modal" id="phaseDlg" hidden role="dialog" aria-modal="true" aria-labelledby="pTitle">

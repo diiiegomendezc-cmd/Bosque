@@ -349,3 +349,28 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
 .logo{display:block;border-radius:22%;flex:none}
 .card{border-color:rgba(140,255,190,.08)}
 .tab[aria-current="page"] svg{filter:drop-shadow(0 0 6px rgba(74,222,128,.45))}
+
+/* Árboles: nota, carita, editor */
+.tsheet{max-height:calc(100% - 32px);overflow:auto;text-align:left;align-items:stretch}
+.tsheet h2,.tsheet>p:first-of-type{text-align:center}
+.flabel{margin:6px 0 0!important;font-weight:600;color:var(--ink)!important;font-size:14px!important}
+.moods{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.mood{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--surface2);font-size:24px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+.mood[aria-pressed="true"]{border-color:var(--sun);background:rgba(74,222,128,.18);box-shadow:0 0 0 2px var(--sun)}
+.tarea{min-height:84px;padding:10px 12px;resize:vertical;line-height:1.45}
+.tsheet .field{color:var(--muted)}
+.notepaper{background:#E7FBEF;color:#123222;border:0}
+.notepaper h2{color:#0b2a19}
+.notepaper .t2,.notepaper p{color:#35594a!important}
+.notepaper .btn{background:#fff;color:#0b2a19;border-color:#bde5cc}
+.notepaper .linkbtn{color:#15803d}
+.nemoji{font-size:64px;line-height:1}
+.ntext{white-space:pre-wrap;font-size:16px!important;line-height:1.55!important;color:#123222!important;text-align:left;width:100%;max-height:40vh;overflow:auto}
+.tlist{max-height:55vh;overflow:auto}
+.trow{width:100%;background:none;border:0;border-top:1px solid var(--line);color:inherit;text-align:left;cursor:pointer}
+.trow .grow{display:flex;flex-direction:column;gap:2px}
+.temoji{font-size:24px;width:32px;text-align:center;flex:none}
+/* Orden de las ventanas: el editor y la nota siempre por encima de la lista de árboles */
+#treesDlg{z-index:61}
+#treeDlg,#noteDlg{z-index:63}
+#doneDlg{z-index:64}

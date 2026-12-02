@@ -3,7 +3,7 @@
    Las reglas (firestore.rules) solo dejan leer y escribir esa ruta a la cuenta dueña. */
 import { initializeApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithCredential, signOut, browserLocalPersistence, setPersistence } from 'firebase/auth';
-import { initializeFirestore, connectFirestoreEmulator, persistentLocalCache, persistentMultipleTabManager, doc, collection, setDoc, onSnapshot, terminate, clearIndexedDbPersistence, query, where } from 'firebase/firestore';
+import { initializeFirestore, connectFirestoreEmulator, persistentLocalCache, persistentMultipleTabManager, doc, collection, setDoc, deleteDoc, onSnapshot, terminate, clearIndexedDbPersistence, query, where } from 'firebase/firestore';
 
 let app = null, auth = null, db = null;
 
@@ -37,6 +37,7 @@ const snapMeta = (s) => ({ fromCache: s.metadata.fromCache, hasPendingWrites: s.
 function wrapDoc(ref){
   return {
     set: (body) => setDoc(ref, body),
+    delete: () => deleteDoc(ref),
     onSnapshot: (next, err) => onSnapshot(ref, { includeMetadataChanges: true }, (s) => next({ exists: s.exists(), data: () => s.data(), metadata: snapMeta(s) }), err),
     collection: (name) => wrapCol(collection(ref, name))
   };
