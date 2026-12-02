@@ -284,8 +284,12 @@ function rebuildForest(){
   fx.add(tiles, rockMesh);
   /* Raíces entre árboles seguidos de la misma tarea */
   const rootGeos = [], stakeGeos = []; noteSprites.length = 0;
-  DATA.forEach(a => a.projects.forEach(p => { for (let i = 1; i < p.trees.length; i++) { const A = p.trees[i - 1], B = p.trees[i]; if (A.gkey === B.gkey && A.cell && B.cell) rootGeos.push(...rootBetween(A.cell, B.cell, seedOf(A.id + B.id))); } }));
-  if (rootGeos.length) { const rm = new THREE.Mesh(mergeGeometries(rootGeos), new THREE.MeshStandardMaterial({ color: 0xc49a6c, roughness: .85, envMapIntensity: .6 })); rm.castShadow = rm.receiveShadow = true; rm.userData.own = true; fx.add(rm); rootGeos.forEach(g => g.dispose()); }
+  const rooted = new Set();
+  DATA.forEach(a => a.projects.forEach(p => { for (let i = 1; i < p.trees.length; i++) { const A = p.trees[i - 1], B = p.trees[i];
+    if (A.gkey === B.gkey && A.cell && B.cell) { rootGeos.push(...rootsBetween(A, B, seedOf(A.id + B.id))); rooted.add(A); rooted.add(B); } } }));
+  rooted.forEach(t => rootGeos.push(...baseRoots(t.cell, seedOf(t.id + 'r'))));
+  if (rootGeos.length) { const rm = new THREE.Mesh(mergeGeometries(rootGeos), new THREE.MeshStandardMaterial({ map: barkTex, color: 0xcdb497, roughness: .95, envMapIntensity: .45, side: THREE.DoubleSide }));
+    rm.castShadow = rm.receiveShadow = true; rm.userData.own = true; fx.add(rm); rootGeos.forEach(g => g.dispose()); }
   /* Notas clavadas junto al árbol: la carita se ve, el texto no */
   cellsAll.forEach(c => { const t = c.tree; if (!t || t.demo || !(t.note || t.mood)) { if (t) t.noteSpr = null; return; }
     const r = rng32(seedOf(t.id + 'n')), x = c.x + .75 + r()*.3, z = c.z + .95 + r()*.2, h = 1.05;
@@ -300,12 +304,38 @@ function rebuildForest(){
     a.areaMat = lines(boundary(a.cells, S, .36), a.color, 6); a.areaMat.fog = false; });
   refreshLabelCounts();
 }
-function rootBetween(c1, c2, seed){ const r = rng32(seed), y = TILE_TOP + .05, out = [], dx = c2.x - c1.x, dz = c2.z - c1.z, L = Math.hypot(dx, dz) || 1, nx = -dz/L, nz = dx/L;
-  for (let k = 0; k < 2; k++) { const off = (k ? -1 : 1)*(.22 + r()*.25), pts = [];
-    for (let i = 0; i <= 6; i++) { const u = i/6, b = Math.sin(u*Math.PI)*(off + (r() - .5)*.25); pts.push(new THREE.Vector3(c1.x + dx*u + nx*b, y + Math.sin(u*Math.PI)*.07 + (i === 0 || i === 6 ? .1 : 0), c1.z + dz*u + nz*b)); }
-    out.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 30, k ? .09 : .13, 6, false)); }
-  for (const c of [c1, c2]) for (let j = 0; j < 3; j++) { const ang = r()*Math.PI*2, len = .55 + r()*.6;
-    out.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(c.x, y + .08, c.z), new THREE.Vector3(c.x + Math.cos(ang)*len*.5, y + .03, c.z + Math.sin(ang)*len*.5), new THREE.Vector3(c.x + Math.cos(ang + .5)*len, y, c.z + Math.sin(ang + .5)*len)]), 8, .04, 5, false)); }
+/* ---------- Raíces naturales: tubos que se afinan, recorridos irregulares, pegados a la tierra ---------- */
+/* Tubo con grosor variable (grueso en el tronco, fino en la punta) y algo aplanado, como una raíz superficial */
+function taperTube(pts, r0, r1, seed, segs = 30, radial = 7){
+  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), frames = curve.computeFrenetFrames(segs, false), rnd = rng32(seed), len = curve.getLength();
+  const pos = [], nor = [], uv = [], idx = [], P = new THREE.Vector3(), N = new THREE.Vector3();
+  for (let i = 0; i <= segs; i++) { const t = i/segs; curve.getPointAt(t, P); const rad = Math.max(.006, (r0 + (r1 - r0)*Math.pow(t, .7))*(1 + (rnd() - .5)*.22)); const n = frames.normals[i], bn = frames.binormals[i];
+    for (let j = 0; j <= radial; j++) { const ang = j/radial*Math.PI*2, cs = Math.cos(ang), sn = Math.sin(ang);
+      N.set(cs*n.x + sn*bn.x, cs*n.y + sn*bn.y, cs*n.z + sn*bn.z).normalize();
+      pos.push(P.x + N.x*rad, P.y + N.y*rad*.7, P.z + N.z*rad); nor.push(N.x, N.y, N.z); uv.push(j/radial*1.5, t*len*1.2); } }
+  for (let i = 0; i < segs; i++) for (let j = 0; j < radial; j++) { const a = i*(radial + 1) + j, b = a + radial + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g; }
+/* Altura de la superficie: encima de una celda (tierra) o en la hierba entre celdas */
+const rootY = (x, z) => insideCells(x, z) ? TILE_TOP + .015 : groundH(x, z) + .02;
+/* Raíz que sale del tronco (x0,z0) y avanza en dirección (ux,uz) una distancia len, serpenteando y pegada al suelo */
+function rootPath(x0, z0, ux, uz, len, wob, seed, sink){ const r = rng32(seed), nx = -uz, nz = ux, pts = [], n = 9, ph = r()*6, ph2 = r()*6;
+  for (let i = 0; i <= n; i++) { const t = i/n, s = len*t, side = Math.sin(t*Math.PI*1.3 + ph)*wob + Math.sin(t*Math.PI*3.1 + ph2)*wob*.35;
+    const x = x0 + ux*s + nx*side, z = z0 + uz*s + nz*side; let y = rootY(x, z);
+    if (i === 0) y = TILE_TOP + .14; else if (i === 1) y = Math.max(y, TILE_TOP + .06);
+    if (sink && i >= n - 2) y -= (i - (n - 3))*.05;   /* la punta se hunde en la tierra */
+    pts.push(new THREE.Vector3(x, y, z)); }
+  return pts; }
+/* Raíces que unen dos árboles de la misma tarea: cada uno lanza raíces hacia el otro y se entrelazan en medio */
+function rootsBetween(A, B, seed){ const r = rng32(seed), out = [], a = A.cell, b = B.cell, dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, ux = dx/L, uz = dz/L;
+  [[a, ux, uz, 0], [b, -ux, -uz, 1]].forEach(([c, vx, vz, k]) => {
+    for (let i = 0; i < 2; i++) { const off = (i ? -1 : 1)*(.06 + r()*.05), main = i === 0;
+      const ang = (r() - .5)*.18, cx = vx*Math.cos(ang) - vz*Math.sin(ang), cz = vx*Math.sin(ang) + vz*Math.cos(ang);
+      out.push(taperTube(rootPath(c.x - cz*off, c.z + cx*off, cx, cz, L*(main ? .64 : .56), main ? .28 : .2, seed + k*31 + i*7, true), main ? .12 : .08, .012, seed + i + k*3)); } });
+  return out; }
+/* Raíces cortas alrededor de la base que se hunden en la tierra */
+function baseRoots(c, seed){ const r = rng32(seed), out = [], n = 5 + Math.floor(r()*2);
+  for (let i = 0; i < n; i++) { const ang = (i/n)*Math.PI*2 + r()*.6, len = .55 + r()*.6;
+    out.push(taperTube(rootPath(c.x + Math.cos(ang)*.06, c.z + Math.sin(ang)*.06, Math.cos(ang), Math.sin(ang), len, .1, seed + i*13, true), .085 + r()*.03, .01, seed + i, 16, 6)); }
   return out; }
 const noteSprites = [];
 function noteTexture(mood, hasText){ const cv = document.createElement('canvas'); cv.width = 256; cv.height = 280; const g = cv.getContext('2d');
