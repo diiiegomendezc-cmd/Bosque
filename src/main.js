@@ -586,10 +586,10 @@ const note = Object.assign(document.createElement('p'), { className: 'note' }); 
 const workTotal = () => F.work*60;
 const progress = () => Math.min(1, Math.max(0, (F.done + (F.phase === 'work' ? 1 - Math.max(0, F.remaining)/workTotal() : 0))/F.cycles));
 const inProgress = () => F.phase === 'work' && (F.running || F.remaining < workTotal() || F.done > 0);
-function resetFocus(){ F.phase = 'work'; F.done = 0; F.remaining = workTotal(); F.running = false; F.endsAt = 0; F.pid = $('fProject').value; saveTimer(); renderFocus(); }
+function resetFocus(){ if (booted) keepAwake(false); F.phase = 'work'; F.done = 0; F.remaining = workTotal(); F.running = false; F.endsAt = 0; F.pid = $('fProject').value; saveTimer(); renderFocus(); }
 const TIMER_KEY = () => 'bp-timer:' + (sync.uid || 'guest');
 function saveTimer(){ if (!booted) return; store.set(TIMER_KEY(), { phase: F.phase, done: F.done, remaining: F.remaining, running: F.running, endsAt: F.endsAt, pid: F.pid, task: $('fTask').value, work: F.work, rest: F.rest, cycles: F.cycles }); }
-function toggleRun(){ if (!F.running) { unlockAudio(); askNotify(); if (F.remaining >= (F.phase === 'work' ? F.work : F.rest)*60 - 2) setTimeout(() => islandTimer(F.phase), 0); } if (F.running) { F.remaining = Math.max(0, (F.endsAt - Date.now())/1000); F.running = false; } else { F.running = true; F.endsAt = Date.now() + F.remaining*1000; }
+function toggleRun(){ keepAwake(!F.running); if (!F.running) { unlockAudio(); askNotify(); if (F.remaining >= (F.phase === 'work' ? F.work : F.rest)*60 - 2) setTimeout(() => islandTimer(F.phase), 0); } if (F.running) { F.remaining = Math.max(0, (F.endsAt - Date.now())/1000); F.running = false; } else { F.running = true; F.endsAt = Date.now() + F.remaining*1000; }
   saveTimer(); renderFocus(); }
 /* Recupera un pomodoro que estaba en marcha al cerrar o recargar la app. Devuelve true si había uno. */
 function restoreTimer(){ const t = store.get(TIMER_KEY(), null); if (!t || typeof t !== 'object' || t.work !== F.work || t.rest !== F.rest || t.cycles !== F.cycles) return false;
@@ -617,7 +617,7 @@ function finishPhase(at, quiet){
     if (F.done >= F.cycles) { if (!quiet) alertEnd('Nació un árbol', `Completaste ${F.cycles} bloques de ${F.work} min. Toca para verlo.`); plantFromFocus('full'); return; }
     F.phase = 'rest'; F.remaining = F.rest*60; }
   else { F.phase = 'work'; F.remaining = workTotal(); }
-  F.running = false; F.endsAt = 0; saveTimer(); renderFocus();
+  F.running = false; F.endsAt = 0; saveTimer(); renderFocus(); keepAwake(zenOpen);
   if (quiet) return; const workEnded = F.phase === 'rest';
   alertEnd(workEnded ? `¡${F.work} minutos completados!` : 'Se acabó el descanso', workEnded ? `¿Tomas el descanso de ${F.rest} min o sigues? Toca para elegir.` : `¿Empiezas el siguiente bloque de ${F.work} min?`);
   showPhase(workEnded ? 'work' : 'rest'); }
@@ -648,7 +648,7 @@ function showPhase(kind){ phaseKind = kind;
   else { $('pTitle').textContent = 'Se acabó el descanso'; $('pText').textContent = `¿Empiezas el bloque ${F.done + 1} de ${F.cycles} (${F.work} min)?`; $('pMain').textContent = `Empezar ${F.work} min`; $('pAlt').textContent = `${F.rest} min más de descanso`; }
   $('phaseDlg').hidden = false; $('pMain').focus(); }
 function closePhase(){ $('phaseDlg').hidden = true; phaseKind = null; }
-function startPhase(ph){ F.phase = ph; F.remaining = (ph === 'work' ? F.work : F.rest)*60; F.running = true; F.endsAt = Date.now() + F.remaining*1000; saveTimer(); renderFocus(); islandTimer(ph); }
+function startPhase(ph){ keepAwake(true); F.phase = ph; F.remaining = (ph === 'work' ? F.work : F.rest)*60; F.running = true; F.endsAt = Date.now() + F.remaining*1000; saveTimer(); renderFocus(); islandTimer(ph); }
 $('pMain').addEventListener('click', () => { const k = phaseKind; closePhase(); unlockAudio(); startPhase(k === 'work' ? 'rest' : 'work'); });
 $('pAlt').addEventListener('click', () => { const k = phaseKind; closePhase(); unlockAudio(); startPhase(k === 'work' ? 'work' : 'rest'); });
 $('pLater').addEventListener('click', closePhase);
@@ -670,14 +670,39 @@ function renderFocus(){
   $('fTotal').textContent = `1 árbol = ${F.cycles} × (${F.work} + ${F.rest} min) = ${tl}`; renderZen(); }
 $('fStart').addEventListener('click', () => { toggleRun(); if (F.running && CK.auto) openZen(); });
 $('fDemo').addEventListener('click', () => { closeSet(); if (F.phase === 'rest') { F.phase = 'work'; } finishPhase(0, true); if (F.phase === 'rest') { F.phase = 'work'; F.remaining = workTotal(); renderFocus(); } });
-setInterval(() => { if (!F.running) return; F.remaining = (F.endsAt - Date.now())/1000; if (F.remaining <= 0) finishPhase(F.endsAt); else renderFocus(); }, 250);
+/* El contador se reactiva cada vez que vuelves a la app (iOS a veces no reanuda los temporizadores tras bloquear) */
+let tickTimer = 0, lastTick = 0;
+function tick(){ lastTick = Date.now(); if (!F.running) return; F.remaining = (F.endsAt - Date.now())/1000; if (F.remaining <= 0) finishPhase(F.endsAt); else renderFocus(); }
+function startTicker(){ clearInterval(tickTimer); tickTimer = setInterval(tick, 250); tick(); }
+startTicker();
+['pageshow', 'focus'].forEach(ev => addEventListener(ev, () => { startTicker(); if (F.running) keepAwake(true); }));
+addEventListener('pointerdown', () => { if (F.running && Date.now() - lastTick > 1500) startTicker(); }, true);
+
+/* ---------- Pantalla encendida mientras corre el reloj ---------- */
+const AW = { lock: null, video: null, want: false, pending: false };
+async function keepAwake(on){ AW.want = !!on && CK.awake !== false;
+  if (!AW.want) { try { if (AW.lock) AW.lock.release(); } catch (e) {} AW.lock = null; if (AW.video) AW.video.pause(); return; }
+  if (document.hidden) return;
+  if ('wakeLock' in navigator) { if ((AW.lock && !AW.lock.released) || AW.pending) return;
+    AW.pending = true;
+    try { const l = await navigator.wakeLock.request('screen'); AW.pending = false;
+      if (!AW.want) { l.release().catch(() => {}); return; }
+      AW.lock = l; l.addEventListener('release', () => { if (AW.lock === l) AW.lock = null; if (AW.want && !document.hidden) setTimeout(() => keepAwake(true), 300); }); return; }
+    catch (e) { AW.pending = false; AW.lock = null; } }
+  /* Respaldo: un vídeo negro y mudo en bucle mantiene la pantalla encendida en versiones de iOS sin «Wake Lock» */
+  if (!AW.video) { const v = document.createElement('video'); v.src = 'media/nosleep.mp4?v=' + APP_VERSION; v.muted = true; v.loop = true; v.playsInline = true;
+    v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.setAttribute('aria-hidden', 'true'); v.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1'; document.body.appendChild(v); AW.video = v; }
+  AW.video.play().catch(() => {}); }
 
 /* ---------- ¿Seguro que quieres matar este árbol? ---------- */
 const guardEl = $('guard'); let guardReason = null;
 function fmtDur(s){ s = Math.round(s); const m = Math.floor(s/60), r = s%60; return m ? `${m} min${r ? ' ' + r + ' s' : ''}` : `${r} s`; }
 function guard(reason, away){ if (!guardEl.hidden && reason === 'away' && guardReason === 'away') return; guardReason = reason; const pct = Math.round(progress()*100);
-  const lead = reason === 'away' ? `Saliste de la app ${fmtDur(away)} durante el foco. ` : reason === 'project' ? 'Cambiar de proyecto suelta el árbol que está creciendo. ' : '';
-  $('gText').textContent = `${lead}Vas en el ciclo ${Math.min(F.done + 1, F.cycles)} de ${F.cycles} (${pct} %). Si terminaste la tarea, planto un árbol joven de ese tamaño. Si te rindes, en su celda quedará un árbol seco.`;
+  const isAway = reason === 'away';
+  $('gTitle').textContent = isAway ? `Volviste tras ${fmtDur(away)}` : '¿Seguro que quieres matar este árbol?';
+  $('gStay').textContent = isAway ? 'Seguí concentrado' : 'Seguir enfocado'; $('gQuit').textContent = isAway ? 'Me distraje (el árbol se seca)' : 'Rendirme';
+  const lead = isAway ? 'El reloj siguió contando. Si bloqueaste el teléfono para concentrarte, sigue. ' : reason === 'project' ? 'Cambiar de proyecto suelta el árbol que está creciendo. ' : '';
+  $('gText').textContent = `${lead}Vas en el ciclo ${Math.min(F.done + 1, F.cycles)} de ${F.cycles} (${pct} %). Si terminaste la tarea, planto un árbol joven de ese tamaño.`;
   guardEl.hidden = false; $('gStay').focus(); }
 function closeGuard(){ guardEl.hidden = true; guardReason = null; }
 $('gStay').addEventListener('click', () => { if (guardReason === 'project') $('fProject').value = F.pid; closeGuard(); });
@@ -699,7 +724,7 @@ const GRACE = 60; let hiddenAt = 0, awayExempt = false;
 const markSeen = () => { try { localStorage.setItem('bp-seen', String(Date.now())); } catch (e) {} };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (awayExempt) { awayExempt = false; hiddenAt = 0; store.set('bp-seen', 0); return; } markSeen(); if (F.strict && F.running && F.phase === 'work') hiddenAt = Date.now(); return; }
-  if (zenOpen) showUI(); if (F.running) { F.remaining = (F.endsAt - Date.now())/1000; if (F.remaining <= 0) finishPhase(F.endsAt); else renderFocus(); }
+  if (zenOpen) showUI(); startTicker(); if (F.running || zenOpen) keepAwake(true);
   if (!hiddenAt) return; const away = (Date.now() - hiddenAt)/1000; hiddenAt = 0;
   if (away > GRACE && F.running && F.phase === 'work') guard('away', away); });
 addEventListener('pagehide', markSeen);
@@ -708,7 +733,7 @@ addEventListener('beforeunload', (e) => { if (F.strict && F.running && F.phase =
 
 /* ================= Relojes de pantalla completa (OLED: fondo #000) ================= */
 const CLOCK_COLORS = [['#4ADE80', 'Verde'], ['#5EEAD4', 'Aqua'], ['#d4d4d4', 'Blanco tenue'], ['#ffb547', 'Ámbar'], ['#ff4a3d', 'Rojo noche']];
-const CK = Object.assign({ face: 'digital', color: '#4ADE80', bright: 80, secs: true, auto: true }, store.get('bp-clock', {}));
+const CK = Object.assign({ face: 'digital', color: '#4ADE80', bright: 80, secs: true, auto: true, awake: true }, store.get('bp-clock', {}));
 const saveCK = () => { store.set('bp-clock', CK); savePrefs(); };
 const pad2 = (n) => String(n).padStart(2, '0');
 const DIM = '#161616', DIM2 = '#2e2e2e', T = 'text-anchor="middle" font-family="Outfit, system-ui, sans-serif" style="font-variant-numeric:tabular-nums"';
@@ -787,20 +812,20 @@ function renderClockCard(){
     b.innerHTML = f.svg(SAMPLE()); b.append(f.name); b.addEventListener('click', () => { CK.face = id; saveCK(); renderClockCard(); renderFocus(); }); return b; }));
   $('ckColors').replaceChildren(...CLOCK_COLORS.map(([hex, name]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'dotsw'; b.style.background = hex; b.setAttribute('aria-label', name); b.title = name;
     b.setAttribute('aria-pressed', CK.color === hex ? 'true' : 'false'); b.addEventListener('click', () => { CK.color = hex; saveCK(); renderClockCard(); renderFocus(); }); return b; }));
-  $('ckBright').value = CK.bright; $('ckBrightOut').textContent = CK.bright + ' %'; $('ckSecs').checked = CK.secs; $('ckAuto').checked = CK.auto; }
+  $('ckBright').value = CK.bright; $('ckBrightOut').textContent = CK.bright + ' %'; $('ckSecs').checked = CK.secs; $('ckAuto').checked = CK.auto; $('ckAwake').checked = CK.awake !== false; }
 $('ckBright').addEventListener('input', (e) => { CK.bright = +e.target.value; $('ckBrightOut').textContent = CK.bright + ' %'; saveCK(); renderFocus(); });
 $('ckSecs').addEventListener('change', (e) => { CK.secs = e.target.checked; saveCK(); renderClockCard(); renderFocus(); });
 $('ckAuto').addEventListener('change', (e) => { CK.auto = e.target.checked; saveCK(); });
+$('ckAwake').addEventListener('change', (e) => { CK.awake = e.target.checked; saveCK(); keepAwake(F.running || zenOpen); });
 
-const zen = $('zen'); let zenOpen = false, lastSvg = '', uiTimer = 0, shiftTimer = 0, wakeLock = null;
-async function requestWake(){ try { wakeLock = navigator.wakeLock ? await navigator.wakeLock.request('screen') : null; } catch (e) { wakeLock = null; } }
+const zen = $('zen'); let zenOpen = false, lastSvg = '', uiTimer = 0, shiftTimer = 0;
 function showUI(){ zen.classList.add('ui'); clearTimeout(uiTimer); uiTimer = setTimeout(() => { if (F.running) zen.classList.remove('ui'); }, 3500); }
 function openZen(){ if (zenOpen) return; zenOpen = true; zen.hidden = false; lastSvg = ''; showUI(); $('zHint').hidden = false; clearTimeout(openZen.h); openZen.h = setTimeout(() => { $('zHint').hidden = true; }, 9000);
   try { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } catch (e) {}
-  requestWake(); shiftTimer = setInterval(() => { $('zenStage').style.transform = `translate(${Math.round((Math.random()-.5)*16)}px, ${Math.round((Math.random()-.5)*16)}px)`; }, 60000); renderZen(); }
+  keepAwake(true); shiftTimer = setInterval(() => { $('zenStage').style.transform = `translate(${Math.round((Math.random()-.5)*16)}px, ${Math.round((Math.random()-.5)*16)}px)`; }, 60000); renderZen(); }
 function closeZen(){ if (!zenOpen) return; zenOpen = false; zen.hidden = true; clearInterval(shiftTimer); clearTimeout(uiTimer);
   try { if (document.fullscreenElement) { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); } } catch (e) {}
-  try { if (wakeLock) wakeLock.release().catch(() => {}); } catch (e) {} wakeLock = null; }
+  keepAwake(F.running); }
 function renderZen(){ if (!zenOpen) return; const portrait = innerHeight > innerWidth*1.05;
   paintClock($('zenFace'), clockState(portrait));
   $('zenFace').style.opacity = (CK.bright/100).toFixed(2);

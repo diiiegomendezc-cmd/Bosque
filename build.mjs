@@ -50,7 +50,7 @@ ${markup}
 `;
 writeFileSync('index.html', html);
 
-const files = ['./', 'index.html', 'app.js?v=' + APPV, 'manifest.webmanifest', 'fonts/fonts.css?v=' + APPV, ...readFileSync('fonts/fonts.css', 'utf8').match(/[a-z0-9-]+\.woff2/g).map(f => 'fonts/' + f), 'icons/icon-192-v2.png', 'icons/icon-512-v2.png', 'icons/apple-touch-icon-v2.png', 'icons/favicon-v2.png'];
+const files = ['./', 'index.html', 'app.js?v=' + APPV, 'manifest.webmanifest', 'fonts/fonts.css?v=' + APPV, ...readFileSync('fonts/fonts.css', 'utf8').match(/[a-z0-9-]+\.woff2/g).map(f => 'fonts/' + f), 'icons/icon-192-v2.png', 'icons/icon-512-v2.png', 'icons/apple-touch-icon-v2.png', 'icons/favicon-v2.png', 'media/nosleep.mp4?v=' + APPV];
 const version = APPV;
 writeFileSync('sw.js', `/* Service worker: guarda la app en el dispositivo para abrirla sin conexión. Tus datos no pasan por aquí. */
 const CACHE = 'bosque-${version}';
@@ -67,7 +67,7 @@ self.addEventListener('push', (e) => { let d = {}; try { d = e.data ? e.data.jso
    - Archivos con versión (app, fuentes, iconos): se sirven desde el dispositivo al instante (no cambian nunca).
    - La página (index.html): se pide al servidor con un límite de 3 s; sin conexión o red lenta, se usa la copia guardada.
    - Nada de Google/Firebase pasa por aquí: tus datos no se guardan en esta caché. */
-const isVersioned = (u) => u.searchParams.has('v') || /\/(fonts|icons)\//.test(u.pathname);
+const isVersioned = (u) => u.searchParams.has('v') || /\/(fonts|icons|media)\//.test(u.pathname);
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   if (isVersioned(u)) {

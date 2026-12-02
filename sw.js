@@ -1,6 +1,6 @@
 /* Service worker: guarda la app en el dispositivo para abrirla sin conexión. Tus datos no pasan por aquí. */
-const CACHE = 'bosque-5bd46c984d';
-const FILES = ["./","index.html","app.js?v=5bd46c984d","manifest.webmanifest","fonts/fonts.css?v=5bd46c984d","fonts/outfit-latin-200-normal.woff2","fonts/outfit-latin-300-normal.woff2","fonts/outfit-latin-500-normal.woff2","fonts/outfit-latin-600-normal.woff2","fonts/outfit-latin-700-normal.woff2","fonts/outfit-latin-800-normal.woff2","fonts/inter-latin-400-normal.woff2","fonts/inter-latin-500-normal.woff2","fonts/inter-latin-600-normal.woff2","fonts/inter-latin-700-normal.woff2","icons/icon-192-v2.png","icons/icon-512-v2.png","icons/apple-touch-icon-v2.png","icons/favicon-v2.png"];
+const CACHE = 'bosque-ec7e1f4d17';
+const FILES = ["./","index.html","app.js?v=ec7e1f4d17","manifest.webmanifest","fonts/fonts.css?v=ec7e1f4d17","fonts/outfit-latin-200-normal.woff2","fonts/outfit-latin-300-normal.woff2","fonts/outfit-latin-500-normal.woff2","fonts/outfit-latin-600-normal.woff2","fonts/outfit-latin-700-normal.woff2","fonts/outfit-latin-800-normal.woff2","fonts/inter-latin-400-normal.woff2","fonts/inter-latin-500-normal.woff2","fonts/inter-latin-600-normal.woff2","fonts/inter-latin-700-normal.woff2","icons/icon-192-v2.png","icons/icon-512-v2.png","icons/apple-touch-icon-v2.png","icons/favicon-v2.png","media/nosleep.mp4?v=ec7e1f4d17"];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 /* Al tocar una notificación, abre la app en Foco */
@@ -13,7 +13,7 @@ self.addEventListener('push', (e) => { let d = {}; try { d = e.data ? e.data.jso
    - Archivos con versión (app, fuentes, iconos): se sirven desde el dispositivo al instante (no cambian nunca).
    - La página (index.html): se pide al servidor con un límite de 3 s; sin conexión o red lenta, se usa la copia guardada.
    - Nada de Google/Firebase pasa por aquí: tus datos no se guardan en esta caché. */
-const isVersioned = (u) => u.searchParams.has('v') || //(fonts|icons)//.test(u.pathname);
+const isVersioned = (u) => u.searchParams.has('v') || //(fonts|icons|media)//.test(u.pathname);
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   if (isVersioned(u)) {
