@@ -7,31 +7,33 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="73fedbaca4">
+<meta name="app-version" content="5bd46c984d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Bosque">
 <title>Bosque</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="fonts/fonts.css?v=73fedbaca4">
+<link rel="icon" type="image/png" href="icons/favicon-v2.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-v2.png">
+<link rel="stylesheet" href="fonts/fonts.css?v=5bd46c984d">
 <style>
 html,body{margin:0;padding:0;background:#000}
 body{font:14px 'Inter',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
-/* Layout: app shell — tab bar (bottom on phone, left rail on desktop) + one view at a time; the Bosque view is a full-bleed 3D honeycomb with a glass HUD. Single dark "field at dusk" look on purpose. */
+/* Estilo: negro puro (OLED) con superficies verdosas, acento verde menta y azul para la agenda; minimalista, sin mayúsculas forzadas. */
 :root{
   --ground:#000;
-  --surface:#0a0a0a;
-  --surface2:#141414;
-  --glass:rgba(0,0,0,.72);
-  --line:rgba(255,255,255,.11);
-  --ink:#F4F1E6;
-  --muted:#BFC6B5;
-  --sun:#EBC872;
-  --leaf:#7FB069;
-  --chip:rgba(255,255,255,.07);
+  --surface:#07100b;
+  --surface2:#0f1a14;
+  --glass:rgba(3,10,6,.76);
+  --line:rgba(140,255,190,.10);
+  --ink:#EEF7F0;
+  --muted:#9DB3A5;
+  --sun:#4ADE80;
+  --leaf:#34D399;
+  --sky:#60A5FA;
+  --on-accent:#052E16;
+  --chip:rgba(120,255,180,.06);
   --display:'Outfit','Segoe UI',system-ui,sans-serif;
   --body:'Inter',system-ui,-apple-system,sans-serif;
   color-scheme: dark;
@@ -72,7 +74,7 @@ button,input,select{font:inherit;color:inherit}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;border:1.5px solid currentColor}
 .btn{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--chip);font-weight:700;cursor:pointer}
 .btn:hover{background:rgba(255,255,255,.12)}
-.btn.primary{background:var(--sun);border-color:var(--sun);color:#1d1a10}
+.btn.primary{background:var(--sun);border-color:var(--sun);color:var(--on-accent)}
 .btn.primary:hover{filter:brightness(1.06)}
 .summary{display:flex;align-items:center;gap:14px;padding:14px 16px}
 .summary .hexi{flex:none}
@@ -91,7 +93,7 @@ button,input,select{font:inherit;color:inherit}
 .dots{display:flex;gap:8px}
 .dots span{width:30px;height:9px;border-radius:5px;background:var(--surface2);border:1px solid var(--line)}
 .dots span.on{background:var(--leaf);border-color:var(--leaf)}
-.dots span.now{background:rgba(127,176,105,.35)}
+.dots span.now{background:rgba(74,222,128,.28)}
 .actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .step{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;border-top:1px solid var(--line)}
 .step:first-of-type{border-top:0}
@@ -131,7 +133,7 @@ button,input,select{font:inherit;color:inherit}
 .brand p{margin:0;font-size:12.5px;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 .seg{display:inline-flex;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;width:max-content}
 .seg button{border:0;background:transparent;border-radius:999px;min-height:36px;padding:0 13px;font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer}
-.seg button[aria-pressed="true"]{background:var(--ink);color:#151a15}
+.seg button[aria-pressed="true"]{background:var(--sun);color:var(--on-accent)}
 .panel{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:max(16px, env(safe-area-inset-right,0px));width:340px;max-height:calc(100% - 32px - env(safe-area-inset-top,0px));overflow:auto;background:var(--glass);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border:1px solid var(--line);border-radius:20px;box-sizing:border-box;pointer-events:auto}
 .panel summary{list-style:none;cursor:pointer;padding:14px 18px;display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.35}
 .panel summary::-webkit-details-marker{display:none}
@@ -139,11 +141,11 @@ button,input,select{font:inherit;color:inherit}
 .panel summary .chev{margin-left:auto;transition:transform .2s;flex:none}
 .panel[open] summary .chev{transform:rotate(180deg)}
 .panel-body{padding:0 18px 18px;display:flex;flex-direction:column;gap:14px}
-.label{margin:0 0 6px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.label{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font-size:13px;font-weight:600;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:0 13px;min-height:36px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
 .chip:hover{background:rgba(255,255,255,.13)}
-.chip[aria-pressed="true"]{background:var(--sun);border-color:var(--sun);color:#1d1a10}
+.chip[aria-pressed="true"]{background:var(--sun);border-color:var(--sun);color:var(--on-accent)}
 .chip i{width:10px;height:10px;border-radius:2px;transform:rotate(45deg);display:inline-block}
 .big{margin:0;display:flex;align-items:baseline;gap:8px;font-family:var(--display)}
 .big #ha{font-size:44px;font-weight:800;letter-spacing:-.02em;color:var(--sun);font-variant-numeric:tabular-nums}
@@ -166,7 +168,7 @@ button,input,select{font:inherit;color:inherit}
 .alabel span{border-bottom:3px solid var(--c);padding-bottom:2px}
 #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--ground);font-family:var(--display);font-size:20px;transition:opacity .6s;z-index:5}
 #loading.done{opacity:0;pointer-events:none}
-.toast{pointer-events:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 86px);background:var(--sun);color:#1d1a10;font-weight:700;padding:12px 18px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.4);z-index:70;max-width:calc(100% - 32px)}
+.toast{pointer-events:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 86px);background:var(--sun);color:var(--on-accent);font-weight:700;padding:12px 18px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.4);z-index:70;max-width:calc(100% - 32px)}
 @media (max-width:700px){
   .panel{top:auto;bottom:12px;left:max(12px, env(safe-area-inset-left,0px));right:max(12px, env(safe-area-inset-right,0px));width:auto;max-height:58%}
   .big #ha{font-size:34px}
@@ -222,10 +224,10 @@ button,input,select{font:inherit;color:inherit}
 .ftask:hover{border-color:var(--line)}
 .ftask b{color:var(--ink);font-weight:600}
 .ftask i{width:10px;height:10px;border-radius:50%;flex:none}
-.fclock{width:min(92vw,620px);height:min(56vh,460px);cursor:pointer}
+.fclock{width:min(92vw,620px);height:min(50vh,460px);cursor:pointer}
 .fclock svg{width:100%;height:100%;display:block}
 .fbar{display:flex;align-items:center;gap:30px}
-.play{width:80px;height:80px;border-radius:50%;background:var(--sun);border:0;color:#111;display:grid;place-items:center;cursor:pointer}
+.play{width:80px;height:80px;border-radius:50%;background:var(--sun);border:0;color:var(--on-accent);box-shadow:0 0 0 8px rgba(74,222,128,.12);display:grid;place-items:center;cursor:pointer}
 .play:hover{filter:brightness(1.07)}
 .iconbtn{width:54px;height:54px;border-radius:50%;background:#000;border:1px solid var(--line);color:var(--muted);display:grid;place-items:center;cursor:pointer}
 .iconbtn:hover{color:var(--ink);border-color:rgba(255,255,255,.3)}
@@ -321,15 +323,15 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
 .tllab{font-size:12px;color:var(--muted);font-weight:600}
 .tltrack{position:relative;height:26px;background:#111;border-radius:8px;overflow:hidden}
 .tlblk{position:absolute;top:3px;bottom:3px;border-radius:5px;min-width:3px}
-.tlblk.foco{background:#7FB069}
-.tlblk.agenda{background:#6b6f78;opacity:.85}
+.tlblk.foco{background:var(--sun)}
+.tlblk.agenda{background:var(--sky);opacity:.9}
 .tlnow{position:absolute;top:0;bottom:0;width:2px;background:var(--sun)}
 .tlaxis{position:relative;height:16px;margin-left:70px;font-size:11px;color:var(--muted)}
 .tlaxis span{position:absolute;transform:translateX(-50%)}
 .legend{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
 .lg{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:6px}
-.lg.foco,.wkbar.foco{background:#7FB069}
-.lg.agenda,.wkbar.agenda{background:#6b6f78}
+.lg.foco,.wkbar.foco{background:var(--sun)}
+.lg.agenda,.wkbar.agenda{background:var(--sky)}
 .wk{padding:16px 12px 10px}
 .wkcols{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:180px;align-items:end;padding-top:18px}
 .wkcol{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;min-width:0}
@@ -365,6 +367,11 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
 .isel{min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);padding:0 8px;font:inherit;font-size:14px;max-width:46%}
 #islandBox .row{border-top:1px solid var(--line)}
 
+/* Marca */
+.logo{display:block;border-radius:22%;flex:none}
+.card{border-color:rgba(140,255,190,.08)}
+.tab[aria-current="page"] svg{filter:drop-shadow(0 0 6px rgba(74,222,128,.45))}
+
 </style>
 </head>
 <body>
@@ -372,10 +379,10 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
   <nav class="tabs" aria-label="Secciones">
     <a class="tab" href="#hoy" data-view="hoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Hoy</a>
     <a class="tab" href="#foco" data-view="foco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 14.5 15.5"/><line x1="10" y1="2" x2="14" y2="2"/></svg>Foco</a>
-    <a class="tab" href="#bosque" data-view="bosque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 20.5 7 20.5 17 12 22 3.5 17 3.5 7"/><path d="M12 16v-5"/><circle cx="12" cy="9" r="2.5"/></svg>Bosque</a>
+    <a class="tab" href="#bosque" data-view="bosque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-9"/><path d="M12 13c-4 0-6.5-2.5-6.5-6.5 4 0 6.5 2.5 6.5 6.5z"/><path d="M12 11c0-4.5 2.6-7.5 7-7.5 0 4.5-2.6 7.5-7 7.5z"/></svg>Bosque</a>
     <a class="tab" href="#progreso" data-view="progreso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="5"/><line x1="19" y1="20" x2="19" y2="9"/></svg>Progreso</a>
     <a class="tab" href="#areas" data-view="areas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>Áreas</a>
-    <a class="tab" href="#cuentas" data-view="cuentas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Cuentas</a>
+    <a class="tab" href="#cuentas" data-view="cuentas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Cuentas</a>
   </nav>
 
   <main class="views">
@@ -384,7 +391,7 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
       <div class="page">
         <header><p class="eyebrow" id="hoyDate"></p><h1>Hoy</h1></header>
         <div class="card summary">
-          <svg class="hexi" width="44" height="48" viewBox="0 0 44 48" aria-hidden="true"><polygon points="22 2 41 13 41 35 22 46 3 35 3 13" fill="#5a3f2a" stroke="#7FB069" stroke-width="3"/><circle cx="22" cy="20" r="10" fill="#4f8a3c"/><rect x="20" y="26" width="4" height="12" rx="1" fill="#6b4a32"/></svg>
+          <svg class="logo hexi" width="44" height="44" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lg44" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5EEA8F"/><stop offset=".55" stop-color="#16A34A"/><stop offset="1" stop-color="#0F6E58"/></linearGradient></defs><rect width="100" height="100" rx="22" fill="url(#lg44)"/><g transform="translate(50 50) scale(.74) translate(-50 -50)" fill="#fff"><path d="M47 82 V52 a3 3 0 0 1 6 0 V82 a3 3 0 0 1 -6 0Z"/><path d="M50 58 C33 58 21 47 20 30 C37 30 50 40 50 58Z"/><path d="M50 49 C50 31 61 18 81 16 C82 35 70 49 50 49Z"/></g></svg>
           <div class="grow"><p class="t1" id="hoySummary"></p><p class="t2" id="hoySub"></p></div>
         </div>
         <section style="display:flex;flex-direction:column;gap:10px">
@@ -571,7 +578,7 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
   </div>
   <div class="modal" id="phaseDlg" hidden role="dialog" aria-modal="true" aria-labelledby="pTitle">
     <div class="sheet">
-      <svg width="64" height="70" viewBox="0 0 46 52" aria-hidden="true"><polygon points="23 3 43 14.5 43 37.5 23 49 3 37.5 3 14.5" fill="#3b2a1d" stroke="#EBC872" stroke-width="2.5"/><circle cx="23" cy="21" r="9.5" fill="#4f8a3c"/><rect x="21.6" y="27" width="2.8" height="12" rx="1" fill="#6b4a32"/></svg>
+      <svg class="logo" width="64" height="64" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lg64" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5EEA8F"/><stop offset=".55" stop-color="#16A34A"/><stop offset="1" stop-color="#0F6E58"/></linearGradient></defs><rect width="100" height="100" rx="22" fill="url(#lg64)"/><g transform="translate(50 50) scale(.74) translate(-50 -50)" fill="#fff"><path d="M47 82 V52 a3 3 0 0 1 6 0 V82 a3 3 0 0 1 -6 0Z"/><path d="M50 58 C33 58 21 47 20 30 C37 30 50 40 50 58Z"/><path d="M50 49 C50 31 61 18 81 16 C82 35 70 49 50 49Z"/></g></svg>
       <h2 id="pTitle"></h2>
       <p id="pText"></p>
       <div class="gacts">
@@ -583,7 +590,7 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
   </div>
   <div class="modal" id="guard" hidden role="dialog" aria-modal="true" aria-labelledby="gTitle">
     <div class="sheet">
-      <svg width="64" height="70" viewBox="0 0 64 70" aria-hidden="true"><polygon points="32 3 60 19 60 51 32 67 4 51 4 19" fill="#4a3324" stroke="#8a7f70" stroke-width="3"/><path d="M32 52V30M32 38l-9-8M32 34l8-9M23 30l-3-6M40 25l4-5M32 30l-2-8" stroke="#b7aa98" stroke-width="3" stroke-linecap="round" fill="none"/></svg>
+      <svg class="logo" width="64" height="64" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#1b211d"/><g transform="translate(50 52) scale(.7) translate(-50 -50)" fill="#7d8a81"><path d="M47 84 V55 a3 3 0 0 1 6 0 V84 a3 3 0 0 1 -6 0Z"/><path d="M50 60 C38 66 24 64 16 52 C29 46 43 48 50 60Z"/><path d="M50 52 C58 40 70 34 84 40 C78 54 64 58 50 52Z"/></g></svg>
       <h2 id="gTitle">¿Seguro que quieres matar este árbol?</h2>
       <p id="gText"></p>
       <div class="gacts">
@@ -596,13 +603,13 @@ details.hint code{font-size:12.5px;background:var(--surface2);padding:1px 5px;bo
 </div>
 <div class="gate" id="gate" hidden>
   <div class="gate-in">
-    <svg width="92" height="100" viewBox="0 0 46 52" aria-hidden="true"><polygon points="23 3 43 14.5 43 37.5 23 49 3 37.5 3 14.5" fill="#3b2a1d" stroke="#EBC872" stroke-width="2.5"/><circle cx="23" cy="21" r="9.5" fill="#4f8a3c"/><circle cx="18.5" cy="19" r="1.6" fill="#c4262c"/><circle cx="26.5" cy="23.5" r="1.6" fill="#c4262c"/><rect x="21.6" y="27" width="2.8" height="12" rx="1" fill="#6b4a32"/></svg>
+    <svg class="logo" width="84" height="84" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lg84" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5EEA8F"/><stop offset=".55" stop-color="#16A34A"/><stop offset="1" stop-color="#0F6E58"/></linearGradient></defs><rect width="100" height="100" rx="22" fill="url(#lg84)"/><g transform="translate(50 50) scale(.74) translate(-50 -50)" fill="#fff"><path d="M47 82 V52 a3 3 0 0 1 6 0 V82 a3 3 0 0 1 -6 0Z"/><path d="M50 58 C33 58 21 47 20 30 C37 30 50 40 50 58Z"/><path d="M50 49 C50 31 61 18 81 16 C82 35 70 49 50 49Z"/></g></svg>
     <h1>Bosque</h1>
     <p>Cada pomodoro completo planta un árbol. Tus datos son privados: solo tu cuenta de Google puede verlos.</p>
     <button class="gbtn" type="button" id="gSignIn">Entrar con Google</button>
     <p class="gmsg" id="gMsg" role="status"></p>
   </div>
 </div>
-<script type="module" src="app.js?v=73fedbaca4"></script>
+<script type="module" src="app.js?v=5bd46c984d"></script>
 </body>
 </html>

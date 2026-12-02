@@ -707,8 +707,8 @@ addEventListener('beforeunload', (e) => { if (F.strict && F.running && F.phase =
 
 
 /* ================= Relojes de pantalla completa (OLED: fondo #000) ================= */
-const CLOCK_COLORS = [['#d4d4d4', 'Blanco tenue'], ['#ffb547', 'Ámbar'], ['#7fd17a', 'Verde'], ['#ff4a3d', 'Rojo noche']];
-const CK = Object.assign({ face: 'digital', color: '#ffb547', bright: 80, secs: true, auto: true }, store.get('bp-clock', {}));
+const CLOCK_COLORS = [['#4ADE80', 'Verde'], ['#5EEAD4', 'Aqua'], ['#d4d4d4', 'Blanco tenue'], ['#ffb547', 'Ámbar'], ['#ff4a3d', 'Rojo noche']];
+const CK = Object.assign({ face: 'digital', color: '#4ADE80', bright: 80, secs: true, auto: true }, store.get('bp-clock', {}));
 const saveCK = () => { store.set('bp-clock', CK); savePrefs(); };
 const pad2 = (n) => String(n).padStart(2, '0');
 const DIM = '#161616', DIM2 = '#2e2e2e', T = 'text-anchor="middle" font-family="Outfit, system-ui, sans-serif" style="font-variant-numeric:tabular-nums"';
@@ -748,7 +748,7 @@ const FACES = {
     if (s.prog > .86) { const a = Math.min(1, (s.prog - .86)/.14); SPROUT.tips.forEach(([x, y]) => { out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" fill="${c}" opacity="${a.toFixed(2)}"/>`; }); }
     return wrap('0 0 400 470', out + `<text x="200" y="452" font-size="34" font-weight="300" fill="${c}" opacity=".7" ${T}>${ts(s)}</text>`); } }
 };
-if (!FACES[CK.face]) CK.face = 'digital';
+if (!FACES[CK.face]) CK.face = 'digital'; if (CK.color === '#7fd17a') CK.color = '#4ADE80';
 function clockState(portrait){ const total = (F.phase === 'work' ? F.work : F.rest)*60, rem = Math.max(0, F.remaining);
   return { mm: Math.floor(rem/60), ss: Math.floor(rem % 60), mUp: Math.ceil(rem/60), frac: rem/total, prog: progress(), phaseLabel: F.phase === 'work' ? 'Trabajo' : 'Descanso', col: CK.color, secs: CK.secs, portrait }; }
 
@@ -827,7 +827,7 @@ function renderAreas(){
   const cards = DATA.map(a => { const card = document.createElement('section'); card.className = 'card area-card';
     const n = a.projects.reduce((s, p) => s + ST.trees.filter(r => r.pid === p.id).length, 0);
     const head = document.createElement('div'); head.className = 'area-head';
-    head.innerHTML = `<svg width="46" height="52" viewBox="0 0 46 52" aria-hidden="true"><polygon points="23 3 43 14.5 43 37.5 23 49 3 37.5 3 14.5" fill="#5a3f2a" stroke="${a.color}" stroke-width="4"/><circle cx="23" cy="22" r="9" fill="#4f8a3c"/><rect x="21" y="28" width="4" height="11" rx="1" fill="#6b4a32"/></svg>`;
+    head.innerHTML = `<svg class="logo" width="46" height="46" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="${a.color}" opacity=".18"/><rect x="1.5" y="1.5" width="97" height="97" rx="23" fill="none" stroke="${a.color}" stroke-width="3"/><g transform="translate(50 50) scale(.66) translate(-50 -50)" fill="${a.color}"><path d="M47 82 V52 a3 3 0 0 1 6 0 V82 a3 3 0 0 1 -6 0Z"/><path d="M50 58 C33 58 21 47 20 30 C37 30 50 40 50 58Z"/><path d="M50 49 C50 31 61 18 81 16 C82 35 70 49 50 49Z"/></g></svg>`;
     const info = document.createElement('div'); info.className = 'grow';
     info.append(nameInput(a.name, 'Nombre del área', true, (v) => { a.name = v.trim() || 'Área'; renamed(); }), Object.assign(document.createElement('p'), { className: 't2', textContent: `${plural(n, 'árbol', 'árboles')} · ${plural(a.projects.length, 'proyecto', 'proyectos')}`, style: 'padding-left:8px' }));
     head.appendChild(info);
@@ -1048,7 +1048,7 @@ function renderStats(){
   const todayS = ST.sessions.filter(x => x.end >= d0), mins = todayS.reduce((a, x) => a + (x.min || 0), 0), pct = Math.min(1, mins/F.goal);
   const evToday = (W.events || G.events || []).filter(e => e.start < d1 && e.end > d0), meetToday = (gg.hasToken() && (W.events || G.events)) ? busyMinutes(evToday, d0, d1) : null;
   /* Anillo de la meta */
-  const C = 2*Math.PI*52; $('stRing').innerHTML = `<svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="#1d1d1d" stroke-width="10"/><circle cx="60" cy="60" r="52" fill="none" stroke="#7FB069" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1 - pct)).toFixed(1)}" transform="rotate(-90 60 60)"/><text x="60" y="66" text-anchor="middle" font-family="Outfit, sans-serif" font-size="24" font-weight="700" fill="#F4F1E6">${Math.round(pct*100)}%</text></svg>`;
+  const C = 2*Math.PI*52; $('stRing').innerHTML = `<svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="#1d1d1d" stroke-width="10"/><circle cx="60" cy="60" r="52" fill="none" stroke="#4ADE80" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1 - pct)).toFixed(1)}" transform="rotate(-90 60 60)"/><text x="60" y="66" text-anchor="middle" font-family="Outfit, sans-serif" font-size="24" font-weight="700" fill="#F4F1E6">${Math.round(pct*100)}%</text></svg>`;
   $('stToday').textContent = fmtMin(mins); $('stGoal').textContent = `de ${fmtMin(F.goal)} de meta`;
   const st = streakDays();
   $('stFacts').replaceChildren(...[[plural(todayS.length, 'bloque', 'bloques'), 'hoy'], [plural(st, 'día', 'días'), 'seguidos'], [meetToday == null ? '—' : fmtMin(meetToday), 'en tu agenda hoy']].map(([a, b]) => { const d = el('div', 'stfact'); d.append(el('b', null, a), el('span', null, b)); return d; }));

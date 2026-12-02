@@ -33,8 +33,8 @@ const html = `<!doctype html>
 <meta name="apple-mobile-web-app-title" content="Bosque">
 <title>Bosque</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/favicon-v2.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-v2.png">
 <link rel="stylesheet" href="fonts/fonts.css?v=${APPV}">
 <style>
 html,body{margin:0;padding:0;background:#000}
@@ -50,7 +50,7 @@ ${markup}
 `;
 writeFileSync('index.html', html);
 
-const files = ['./', 'index.html', 'app.js?v=' + APPV, 'manifest.webmanifest', 'fonts/fonts.css?v=' + APPV, ...readFileSync('fonts/fonts.css', 'utf8').match(/[a-z0-9-]+\.woff2/g).map(f => 'fonts/' + f), 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const files = ['./', 'index.html', 'app.js?v=' + APPV, 'manifest.webmanifest', 'fonts/fonts.css?v=' + APPV, ...readFileSync('fonts/fonts.css', 'utf8').match(/[a-z0-9-]+\.woff2/g).map(f => 'fonts/' + f), 'icons/icon-192-v2.png', 'icons/icon-512-v2.png', 'icons/apple-touch-icon-v2.png', 'icons/favicon-v2.png'];
 const version = APPV;
 writeFileSync('sw.js', `/* Service worker: guarda la app en el dispositivo para abrirla sin conexión. Tus datos no pasan por aquí. */
 const CACHE = 'bosque-${version}';
@@ -62,7 +62,7 @@ self.addEventListener('notificationclick', (e) => { e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => { const c = cs[0]; if (c) { c.focus(); return; } return self.clients.openWindow('./#foco'); })); });
 /* Notificaciones enviadas desde el servidor (para avisar con el teléfono bloqueado) */
 self.addEventListener('push', (e) => { let d = {}; try { d = e.data ? e.data.json() : {}; } catch (err) {}
-  e.waitUntil(self.registration.showNotification(d.title || 'Bosque', { body: d.body || 'Terminó tu bloque. Toca para elegir qué sigue.', tag: 'bosque-fase', renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', vibrate: [300, 150, 300, 150, 300] })); });
+  e.waitUntil(self.registration.showNotification(d.title || 'Bosque', { body: d.body || 'Terminó tu bloque. Toca para elegir qué sigue.', tag: 'bosque-fase', renotify: true, icon: 'icons/icon-192-v2.png', badge: 'icons/icon-192-v2.png', vibrate: [300, 150, 300, 150, 300] })); });
 /* Estrategia de caché:
    - Archivos con versión (app, fuentes, iconos): se sirven desde el dispositivo al instante (no cambian nunca).
    - La página (index.html): se pide al servidor con un límite de 3 s; sin conexión o red lenta, se usa la copia guardada.
