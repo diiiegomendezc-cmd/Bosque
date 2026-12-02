@@ -283,27 +283,27 @@ function rebuildForest(){
     t.group.position.set(c.x, TILE_TOP - .02, c.z); t.topLocal = new THREE.Vector3(c.x, TILE_TOP + t.top*sc, c.z); });
   fx.add(tiles, rockMesh);
   /* Raíces entre árboles seguidos de la misma tarea */
-  const rootGeos = [], stakeGeos = []; noteSprites.length = 0;
+  noteSprites.length = 0;
   /* Raíces luminosas: brillan con el color del contorno de su área y laten suavemente */
   DATA.forEach(a => { a.rootMats = null; const paths = [], rooted = new Set();
+    const glows = [];
     a.projects.forEach(p => { for (let i = 1; i < p.trees.length; i++) { const A = p.trees[i - 1], B = p.trees[i];
-      if (A.gkey === B.gkey && A.cell && B.cell) { paths.push(...rootsBetween(A, B, seedOf(A.id + B.id))); rooted.add(A); rooted.add(B); } } });
+      if (A.gkey === B.gkey && A.cell && B.cell) { const rb = rootsBetween(A, B, seedOf(A.id + B.id)); paths.push(...rb.roots); glows.push(rb.glow); rooted.add(A); rooted.add(B); } } });
     rooted.forEach(t => paths.push(...baseRoots(t.cell, seedOf(t.id + 'r'))));
     if (!paths.length) return;
-    const core = paths.map(q => taperTube(q.pts, q.r0, q.r1, q.seed, q.segs, q.radial)), halo = paths.map(q => taperTube(q.pts, q.r0*2.6 + .05, q.r1*3 + .03, q.seed, q.segs, q.radial));
-    const col = new THREE.Color(a.color);
-    const coreMat = new THREE.MeshStandardMaterial({ map: barkTex, color: 0xcdb497, emissive: col, emissiveIntensity: .7, roughness: .9, envMapIntensity: .4, side: THREE.DoubleSide });
-    const haloMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
-    const cm = new THREE.Mesh(mergeGeometries(core), coreMat); cm.castShadow = cm.receiveShadow = true; cm.userData.own = true;
-    const hm = new THREE.Mesh(mergeGeometries(halo), haloMat); hm.renderOrder = 4; hm.userData.own = true;
-    fx.add(cm, hm); core.concat(halo).forEach(g => g.dispose()); a.rootMats = [coreMat, haloMat]; a.rootPhase = hash(a.color.length, a.name.length)*6; });
+    const core = paths.map(q => taperTube(q.pts, q.r0, q.r1, q.seed, q.segs, q.radial, q.rf));
+    const cm = new THREE.Mesh(mergeGeometries(core), new THREE.MeshStandardMaterial({ map: barkTex, color: 0xcdb497, roughness: .95, envMapIntensity: .45, side: THREE.DoubleSide })); cm.castShadow = cm.receiveShadow = true; cm.userData.own = true; fx.add(cm);
+    const col = new THREE.Color(a.color), line = glows.map((g, i) => taperTube(g, 0, 0, i, 48, 6, () => .022)), halo = glows.map((g, i) => taperTube(g, 0, 0, i, 48, 8, () => .075));
+    const lineMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .95, fog: false });
+    const haloMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .25, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+    const lm = new THREE.Mesh(mergeGeometries(line), lineMat); lm.renderOrder = 4; lm.userData.own = true;
+    const hm = new THREE.Mesh(mergeGeometries(halo), haloMat); hm.renderOrder = 5; hm.userData.own = true;
+    fx.add(lm, hm); core.concat(line, halo).forEach(g => g.dispose()); a.rootMats = [lineMat, haloMat]; a.rootPhase = hash(a.color.length, a.name.length)*6; });
   /* Notas clavadas junto al árbol: la carita se ve, el texto no */
   cellsAll.forEach(c => { const t = c.tree; if (!t || t.demo || !(t.note || t.mood)) { if (t) t.noteSpr = null; return; }
-    const r = rng32(seedOf(t.id + 'n')), x = c.x + .75 + r()*.3, z = c.z + .95 + r()*.2, h = 1.05;
-    stakeGeos.push(new THREE.CylinderGeometry(.03, .04, h, 6).translate(x, TILE_TOP + h/2, z));
-    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: noteTexture(t.mood, !!t.note), transparent: true, depthWrite: false, rotation: (r() - .5)*.25 }));
-    spr.scale.set(.95, 1.05, 1); spr.position.set(x, TILE_TOP + h + .45, z); spr.userData.noteOf = t; spr.renderOrder = 3; t.noteSpr = spr; noteSprites.push(spr); fx.add(spr); });
-  if (stakeGeos.length) { const sm = new THREE.Mesh(mergeGeometries(stakeGeos), new THREE.MeshStandardMaterial({ color: 0x9a7a55, roughness: .9 })); sm.castShadow = true; sm.userData.own = true; fx.add(sm); stakeGeos.forEach(g => g.dispose()); }
+    const r = rng32(seedOf(t.id + 'n')), sc = t.group.scale.x, y = TILE_TOP + (.62 + r()*.2)*sc*1.25;
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: noteTexture(t.mood, !!t.note), transparent: true, depthWrite: false, rotation: (r() - .5)*.3 }));
+    spr.scale.set(.46, .5, 1); spr.position.set(c.x, y, c.z + .24); spr.userData.noteOf = t; spr.renderOrder = 3; t.noteSpr = spr; t.noteBase = { x: c.x, y, z: c.z, rr: .17*sc/.8 + .1 }; noteSprites.push(spr); fx.add(spr); });
   DATA.forEach(a => { a.projMats = []; a.cellMat = a.areaMat = null; if (!a.cells.length) return;
     const cellPos = []; a.cells.forEach(c => { for (let i=0;i<6;i++){ const p0 = corner(c.x, c.z, S*.93, i), p1 = corner(c.x, c.z, S*.93, (i+1)%6); cellPos.push(p0[0], TILE_TOP + .04, p0[1], p1[0], TILE_TOP + .04, p1[1]); } });
     a.cellMat = lines(cellPos, a.color, 1.6);
@@ -313,10 +313,10 @@ function rebuildForest(){
 }
 /* ---------- Raíces naturales: tubos que se afinan, recorridos irregulares, pegados a la tierra ---------- */
 /* Tubo con grosor variable (grueso en el tronco, fino en la punta) y algo aplanado, como una raíz superficial */
-function taperTube(pts, r0, r1, seed, segs = 30, radial = 7){
+function taperTube(pts, r0, r1, seed, segs = 30, radial = 7, rf){
   const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), frames = curve.computeFrenetFrames(segs, false), rnd = rng32(seed), len = curve.getLength();
   const pos = [], nor = [], uv = [], idx = [], P = new THREE.Vector3(), N = new THREE.Vector3();
-  for (let i = 0; i <= segs; i++) { const t = i/segs; curve.getPointAt(t, P); const rad = Math.max(.006, (r0 + (r1 - r0)*Math.pow(t, .7))*(1 + (rnd() - .5)*.22)); const n = frames.normals[i], bn = frames.binormals[i];
+  for (let i = 0; i <= segs; i++) { const t = i/segs; curve.getPointAt(t, P); const rad = Math.max(.006, (rf ? rf(t) : r0 + (r1 - r0)*Math.pow(t, .7))*(1 + (rf ? 0 : (rnd() - .5)*.22))); const n = frames.normals[i], bn = frames.binormals[i];
     for (let j = 0; j <= radial; j++) { const ang = j/radial*Math.PI*2, cs = Math.cos(ang), sn = Math.sin(ang);
       N.set(cs*n.x + sn*bn.x, cs*n.y + sn*bn.y, cs*n.z + sn*bn.z).normalize();
       pos.push(P.x + N.x*rad, P.y + N.y*rad*.7, P.z + N.z*rad); nor.push(N.x, N.y, N.z); uv.push(j/radial*1.5, t*len*1.2); } }
@@ -325,20 +325,25 @@ function taperTube(pts, r0, r1, seed, segs = 30, radial = 7){
 /* Altura de la superficie: encima de una celda (tierra) o en la hierba entre celdas */
 const rootY = (x, z) => insideCells(x, z) ? TILE_TOP + .015 : groundH(x, z) + .02;
 /* Raíz que sale del tronco (x0,z0) y avanza en dirección (ux,uz) una distancia len, serpenteando y pegada al suelo */
-function rootPath(x0, z0, ux, uz, len, wob, seed, sink){ const r = rng32(seed), nx = -uz, nz = ux, pts = [], n = 9, ph = r()*6, ph2 = r()*6;
+function rootPath(x0, z0, ux, uz, len, wob, seed, sink, endUp){ const r = rng32(seed), nx = -uz, nz = ux, pts = [], n = 9, ph = r()*6, ph2 = r()*6;
   for (let i = 0; i <= n; i++) { const t = i/n, s = len*t, side = Math.sin(t*Math.PI*1.3 + ph)*wob + Math.sin(t*Math.PI*3.1 + ph2)*wob*.35;
     const x = x0 + ux*s + nx*side, z = z0 + uz*s + nz*side; let y = rootY(x, z);
     if (i === 0) y = TILE_TOP + .14; else if (i === 1) y = Math.max(y, TILE_TOP + .06);
     if (sink && i >= n - 2) y -= (i - (n - 3))*.05;   /* la punta se hunde en la tierra */
+    if (endUp) { if (i === n) y = TILE_TOP + .14; else if (i === n - 1) y = Math.max(y, TILE_TOP + .06); }
     pts.push(new THREE.Vector3(x, y, z)); }
   return pts; }
 /* Raíces que unen dos árboles de la misma tarea: cada uno lanza raíces hacia el otro y se entrelazan en medio */
 function rootsBetween(A, B, seed){ const r = rng32(seed), out = [], a = A.cell, b = B.cell, dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, ux = dx/L, uz = dz/L;
-  [[a, ux, uz, 0], [b, -ux, -uz, 1]].forEach(([c, vx, vz, k]) => {
-    for (let i = 0; i < 2; i++) { const off = (i ? -1 : 1)*(.06 + r()*.05), main = i === 0;
-      const ang = (r() - .5)*.18, cx = vx*Math.cos(ang) - vz*Math.sin(ang), cz = vx*Math.sin(ang) + vz*Math.cos(ang);
-      out.push({ pts: rootPath(c.x - cz*off, c.z + cx*off, cx, cz, L*(main ? .64 : .56), main ? .28 : .2, seed + k*31 + i*7, true), r0: main ? .12 : .08, r1: .012, seed: seed + i + k*3, segs: 30, radial: 7 }); } });
-  return out; }
+  /* Raíz principal: de tronco a tronco, gruesa en los extremos y fina en medio */
+  const main = rootPath(a.x + ux*.06, a.z + uz*.06, ux, uz, L - .12, .22, seed, false, true), rf = (t) => .11 - .075*Math.sin(Math.PI*t);
+  out.push({ pts: main, rf, seed, segs: 40, radial: 7 });
+  /* Secundarias desde cada árbol hacia el otro, que se hunden antes de llegar */
+  [[a, ux, uz, 0], [b, -ux, -uz, 1]].forEach(([c, vx, vz, k]) => { const off = (k ? -1 : 1)*(.08 + r()*.05), ang = (r() - .5)*.3, cx = vx*Math.cos(ang) - vz*Math.sin(ang), cz = vx*Math.sin(ang) + vz*Math.cos(ang);
+    out.push({ pts: rootPath(c.x - cz*off, c.z + cx*off, cx, cz, L*(.42 + r()*.12), .18, seed + 17 + k*31, true), r0: .075, r1: .01, seed: seed + 5 + k, segs: 26, radial: 6 }); });
+  /* Línea de luz sobre la raíz principal (un poco por encima de su superficie) */
+  const n = main.length - 1, glow = main.map((p, i) => new THREE.Vector3(p.x, p.y + rf(i/n)*.72 + .012, p.z));
+  return { roots: out, glow }; }
 /* Raíces cortas alrededor de la base que se hunden en la tierra */
 function baseRoots(c, seed){ const r = rng32(seed), out = [], n = 5 + Math.floor(r()*2);
   for (let i = 0; i < n; i++) { const ang = (i/n)*Math.PI*2 + r()*.6, len = .55 + r()*.6;
@@ -353,7 +358,7 @@ function noteTexture(mood, hasText){ const cv = document.createElement('canvas')
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '104px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.fillText(mood || '📝', 123, 112);
   if (hasText) { g.strokeStyle = 'rgba(30,60,40,.28)'; g.lineCap = 'round'; [[178, 190], [204, 160], [230, 120]].forEach(([yy, w]) => { g.lineWidth = 9; g.beginPath(); g.moveTo(42, yy); g.lineTo(42 + w, yy); g.stroke(); }); }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
-function setAreaColor(a, hex){ a.color = hex; [a.cellMat, a.areaMat, ...a.projMats].forEach(m => m && m.color.set(hex)); if (a.rootMats) { a.rootMats[0].emissive.set(hex); a.rootMats[1].color.set(hex); }
+function setAreaColor(a, hex){ a.color = hex; [a.cellMat, a.areaMat, ...a.projMats].forEach(m => m && m.color.set(hex)); if (a.rootMats) { a.rootMats[0].color.set(hex); a.rootMats[1].color.set(hex); }
   a.labelEls.forEach(el => el.style.setProperty('--c', hex)); renderAreaChips(); saveStructure(); }
 
 /* ================= Etiquetas de proyecto y área ================= */
@@ -598,7 +603,7 @@ function frame(){
   world.updateMatrixWorld();
   const d = camera.position.distanceTo(controls.target);
   const cellA = 1 - smooth(34, 62, d), projA = smooth(26, 52, d) * (1 - .55*smooth(150, 190, d)), areaA = smooth(85, 135, d);
-  DATA.forEach(a => { if (a.rootMats) { const w = reduceMotion ? 0 : Math.sin(uTime.value*1.6 + a.rootPhase), k = a.dim ?? 1; a.rootMats[0].emissiveIntensity = (.62 + .22*w)*k; a.rootMats[1].opacity = (.18 + .1*w)*k; } });
+  DATA.forEach(a => { if (a.rootMats) { const w = reduceMotion ? 0 : Math.sin(uTime.value*1.6 + a.rootPhase), k = a.dim ?? 1; a.rootMats[0].opacity = (.72 + .25*w)*k; a.rootMats[1].opacity = (.2 + .14*w)*k; } });
   DATA.forEach(a => { const k = a.dim ?? 1; if (!a.cellMat) { a.labelEl.hidden = true; a.projects.forEach(p => { p.labelEl.hidden = true; }); return; }
     a.cellMat.opacity = cellA*.85*k; a.projMats.forEach(m => { m.opacity = projA*k; }); a.areaMat.opacity = areaA*k;
     a.cellMat.visible = cellA > .02; a.areaMat.visible = areaA > .02;
@@ -606,7 +611,8 @@ function frame(){
     place(a.labelEl, a.center.x, 9, a.center.z, smooth(120, 160, d)*k); });
   const lod = d < 45 ? 0 : d < 120 ? 1 : 2; if (lod !== lodShown) { lodShown = lod; document.querySelectorAll('#lod button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.lod === lod ? 'true' : 'false')); }
   renderer.render(scene, camera);
-  for (const t of trees) { if (t.noteSpr) { const a = (1 - smooth(48, 72, d))*(t.group.visible ? 1 : 0); t.noteSpr.visible = a > .02; t.noteSpr.material.opacity = a; }
+  for (const t of trees) { if (t.noteSpr) { const a = (1 - smooth(40, 60, d))*(t.group.visible ? 1 : 0); t.noteSpr.visible = a > .02; t.noteSpr.material.opacity = a;
+      if (t.noteSpr.visible) { const nb = t.noteBase, dx = camera.position.x - nb.x, dz = camera.position.z - nb.z, L = Math.hypot(dx, dz) || 1; t.noteSpr.position.set(nb.x + dx/L*nb.rr, nb.y, nb.z + dz/L*nb.rr); } }
     if (!state.names || !t.group.visible || d > 46 || !t.topLocal) { t.tag.hidden = true; continue; } place(t.tag, t.topLocal.x, t.topLocal.y, t.topLocal.z, 1 - smooth(36, 46, d)); }
   if (firstFrame) { firstFrame = false; loadingEl.classList.add('done'); }
 }
