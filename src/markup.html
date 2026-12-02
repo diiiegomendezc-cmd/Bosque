@@ -51,7 +51,9 @@
         <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="setTitle">
           <div class="drawhead"><h2 id="setTitle">Ajustes</h2><button class="btn" type="button" id="setClose">Listo</button></div>
           <section><h3>Qué vas a hacer</h3>
-            <div class="pair"><label class="field">Proyecto<select id="fProject"></select></label><label class="field">Tarea (nombre del árbol)<input id="fTask" type="text" value="" placeholder="¿En qué vas a trabajar?" maxlength="80"></label></div></section>
+            <div class="pair"><label class="field">Proyecto<select id="fProject"></select></label><label class="field">Tarea<input id="fTask" list="taskOpts" autocomplete="off" type="text" value="" placeholder="¿En qué vas a trabajar?" maxlength="80"></label><datalist id="taskOpts"></datalist></div>
+            <p class="t2" id="fTaskInfo"></p>
+            <label class="field" id="fAfterWrap" hidden>¿Complementa a otra tarea de este proyecto? (sus árboles se unirán por raíces)<select id="fAfter"></select></label></section>
           <section><h3>Tiempos</h3><div class="card" id="fSettings"></div></section>
           <section><h3>Avisos</h3><div class="card list"><div class="row"><div class="grow"><p class="t1">Al terminar cada bloque</p><p class="t2" id="nState"></p></div><button class="btn primary smallbtn" type="button" id="nBtn" hidden>Activar</button></div>
             <div id="islandBox" hidden>
@@ -135,7 +137,7 @@
     <!-- ÁREAS -->
     <section class="view" id="v-areas" hidden>
       <div class="page">
-        <header><p class="eyebrow">Nombre, color del contorno y tipo de árbol de cada proyecto</p><h1>Áreas</h1></header>
+        <header><p class="eyebrow">Áreas (empresas o Personal) → proyectos → tareas</p><h1>Áreas</h1></header>
         <div id="areaList" style="display:flex;flex-direction:column;gap:14px"></div>
       </div>
     </section>
@@ -200,6 +202,21 @@
       <button class="linkbtn" type="button" id="mClose">Listo</button>
     </div>
   </div>
+  <div class="modal" id="taskDlg" hidden role="dialog" aria-modal="true" aria-labelledby="kTitle">
+    <div class="sheet tsheet">
+      <h2 id="kTitle">Tarea</h2>
+      <p id="kProj"></p>
+      <label class="field">Nombre<input class="minput" id="kName" type="text" maxlength="80" placeholder="p. ej. Informe trimestral"></label>
+      <label class="field">Complementa a (sus árboles se unirán por raíces)<select class="minput" id="kAfter"></select></label>
+      <p class="t2" id="kInfo"></p>
+      <div class="gacts">
+        <button class="btn primary" type="button" id="kSave">Guardar</button>
+        <button class="btn" type="button" id="kFocus">Enfocarme en esta tarea</button>
+        <button class="btn danger" type="button" id="kDel">Borrar tarea</button>
+        <button class="linkbtn" type="button" id="kClose">Cerrar</button>
+      </div>
+    </div>
+  </div>
   <div class="modal" id="doneDlg" hidden role="dialog" aria-modal="true" aria-labelledby="dTitle">
     <div class="sheet tsheet">
       <h2 id="dTitle">¡Nació un árbol!</h2>
@@ -218,8 +235,9 @@
     <div class="sheet tsheet">
       <h2 id="tTitle">Tu árbol</h2>
       <p id="tMeta"></p>
-      <label class="field">Tarea<input class="minput" id="tTask" type="text" maxlength="80"></label>
       <label class="field">Proyecto<select class="minput" id="tProj"></select></label>
+      <label class="field">Tarea<select class="minput" id="tTaskSel"></select></label>
+      <input class="minput" id="tTask" type="text" maxlength="80" placeholder="Nombre de la nueva tarea" hidden>
       <p class="t2" id="tGroupHint" hidden></p>
       <p class="flabel">¿Cómo te fue?</p>
       <div class="moods" id="tMoods" role="group" aria-label="Cómo te fue"></div>

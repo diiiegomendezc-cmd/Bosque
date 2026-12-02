@@ -239,7 +239,11 @@ const seedOf = (id) => { let h = 2166136261; for (const ch of String(id)) h = Ma
 /* rec: { id, pid, task, at (ms), dead, young (0–1 del objetivo), hours } */
 /* Árboles de la misma tarea (mismo proyecto y nombre) nacen juntos y se unen por raíces */
 const normTask = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
-const gkeyOf = (r) => r.pid + '|' + normTask(r.task);
+/* Cada proyecto tiene su lista de tareas. Una tarea puede «complementar» a otra (after): sus árboles se unen por raíces.
+   Grupo de raíces = la tarea raíz de la cadena; los árboles antiguos sin tarea se agrupan por nombre. */
+function taskOfRec(r){ const p = allProjects.find(x => x.id === r.pid); if (!p) return null; return (r.tid && p.tasks.find(t => t.id === r.tid)) || p.tasks.find(t => normTask(t.name) === normTask(r.task)) || null; }
+function chainRoot(p, t){ let cur = t; const seen = new Set(); while (cur && cur.after && !seen.has(cur.id)) { seen.add(cur.id); const nx = p.tasks.find(x => x.id === cur.after); if (!nx) break; cur = nx; } return cur; }
+const gkeyOf = (r) => { const p = allProjects.find(x => x.id === r.pid), t = p && taskOfRec(r); return t ? r.pid + '|T:' + chainRoot(p, t).id : r.pid + '|' + normTask(r.task); };
 function addTreeMesh(rec, project){
   const t = { id: rec.id, area: project.area, project, task: rec.task, at: rec.at || Date.now(), dead: !!rec.dead, young: rec.young ?? 1, hours: rec.hours ?? 0, demo: !!rec.demo, gkey: gkeyOf(rec), note: rec.note || '', mood: rec.mood || '' };
   const built = buildTree(SPECIES[project.species] || SPECIES.manzano, project.fruit, seedOf(rec.id), t.dead);
@@ -650,6 +654,14 @@ function renderHoy(){
 /* ================= Foco (pomodoro) ================= */
 let booted = false;
 const F = { goal: 120, endsAt: 0, work: 25, rest: 5, cycles: 4, phase: 'work', done: 0, remaining: 25*60, running: false, last: 0, pid: '', strict: store.get('bp-strict', true) };
+function renderTaskOpts(){ const p = allProjects.find(x => x.id === $('fProject').value); const tasks = p ? p.tasks : [];
+  $('taskOpts').replaceChildren(...tasks.map(t => Object.assign(document.createElement('option'), { value: t.name })));
+  const name = $('fTask').value.trim(), exists = tasks.some(t => normTask(t.name) === normTask(name)), cur = $('fAfter').value;
+  $('fAfterWrap').hidden = !name || exists || !tasks.length;
+  $('fAfter').replaceChildren(Object.assign(document.createElement('option'), { value: '', textContent: 'No, es una tarea nueva e independiente' }), ...tasks.map(t => Object.assign(document.createElement('option'), { value: t.id, textContent: t.name })));
+  if (tasks.some(t => t.id === cur)) $('fAfter').value = cur;
+  const t = tasks.find(x => normTask(x.name) === normTask(name)), parent = t && t.after && tasks.find(x => x.id === t.after);
+  $('fTaskInfo').textContent = t ? `Tarea existente${parent ? ` · complementa a «${parent.name}»` : ''}: su próximo árbol nacerá unido a los anteriores.` : name ? 'Tarea nueva: se añadirá a este proyecto.' : ''; }
 function renderProjectSelect(){ const sel = $('fProject'), cur = sel.value || F.pid;
   sel.replaceChildren(...DATA.map(a => { const og = document.createElement('optgroup'); og.label = a.name; og.append(...a.projects.map(p => Object.assign(document.createElement('option'), { value: p.id, textContent: p.name }))); return og; }));
   if (allProjects.some(p => p.id === cur)) sel.value = cur; else if (allProjects[0]) sel.value = allProjects[0].id;
@@ -670,7 +682,7 @@ const inProgress = () => F.phase === 'work' && (F.running || F.remaining < workT
 function resetFocus(){ if (booted) keepAwake(false); F.phase = 'work'; F.done = 0; F.remaining = workTotal(); F.running = false; F.endsAt = 0; F.pid = $('fProject').value; saveTimer(); renderFocus(); }
 const TIMER_KEY = () => 'bp-timer:' + (sync.uid || 'guest');
 function saveTimer(){ if (!booted) return; store.set(TIMER_KEY(), { phase: F.phase, done: F.done, remaining: F.remaining, running: F.running, endsAt: F.endsAt, pid: F.pid, task: $('fTask').value, work: F.work, rest: F.rest, cycles: F.cycles }); }
-function toggleRun(){ keepAwake(!F.running); if (!F.running) { unlockAudio(); askNotify(); if (F.remaining >= (F.phase === 'work' ? F.work : F.rest)*60 - 2) setTimeout(() => islandTimer(F.phase), 0); } if (F.running) { F.remaining = Math.max(0, (F.endsAt - Date.now())/1000); F.running = false; } else { F.running = true; F.endsAt = Date.now() + F.remaining*1000; }
+function toggleRun(){ keepAwake(!F.running); if (!F.running) { unlockAudio(); askNotify(); const p0 = allProjects.find(x => x.id === F.pid), nm = $('fTask').value.trim(); if (p0 && nm) { ensureTask(p0, nm, $('fAfter').value); renderTaskOpts(); } if (F.remaining >= (F.phase === 'work' ? F.work : F.rest)*60 - 2) setTimeout(() => islandTimer(F.phase), 0); } if (F.running) { F.remaining = Math.max(0, (F.endsAt - Date.now())/1000); F.running = false; } else { F.running = true; F.endsAt = Date.now() + F.remaining*1000; }
   saveTimer(); renderFocus(); }
 /* Recupera un pomodoro que estaba en marcha al cerrar o recargar la app. Devuelve true si había uno. */
 function restoreTimer(){ const t = store.get(TIMER_KEY(), null); if (!t || typeof t !== 'object' || t.work !== F.work || t.rest !== F.rest || t.cycles !== F.cycles) return false;
@@ -686,7 +698,8 @@ function plantFromFocus(kind){
   const workedH = (F.done*F.work + (F.phase === 'work' ? F.work - F.remaining/60 : 0))/60;
   if (kind !== 'full' && F.phase === 'work') addSession(F.work - F.remaining/60, Date.now(), true);
   if (!p) { toast('Crea un proyecto en Áreas para poder plantar.'); resetFocus(); return; }
-  const rec = { id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), pid: p.id, task: name, at: Date.now(), dead: kind === 'dead', young: kind === 'young' ? Math.round(Math.max(.1, pr)*100)/100 : 1, hours: Math.round((kind === 'dead' ? 0 : kind === 'full' ? F.cycles*F.work/60 : workedH)*100)/100 };
+  const tid = ensureTask(p, name, $('fAfter').value);
+  const rec = { id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), pid: p.id, tid, task: name, at: Date.now(), dead: kind === 'dead', young: kind === 'young' ? Math.round(Math.max(.1, pr)*100)/100 : 1, hours: Math.round((kind === 'dead' ? 0 : kind === 'full' ? F.cycles*F.work/60 : workedH)*100)/100 };
   const linked = ST.trees.some(r => gkeyOf(r) === gkeyOf(rec));
   addTreeRecord(rec);
   resetFocus();
@@ -795,13 +808,13 @@ $('gQuit').addEventListener('click', () => { closeGuard(); plantFromFocus('dead'
 guardEl.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('gStay').click(); });
 $('fReset').addEventListener('click', () => { if (inProgress()) guard('reset'); else resetFocus(); });
 $('fClock').addEventListener('click', openZen);
-$('fTask').addEventListener('input', renderFocus); $('fTask').addEventListener('change', saveTimer);
+$('fTask').addEventListener('input', () => { renderFocus(); renderTaskOpts(); }); $('fTask').addEventListener('change', saveTimer);
 const openSet = () => { $('setSheet').hidden = false; renderNotifState(); renderIsland(); $('setClose').focus(); }, closeSet = () => { $('setSheet').hidden = true; mainSvg = ''; renderFocus(); };
 $('fOpenSet').addEventListener('click', openSet); $('fWhat').addEventListener('click', openSet); $('setClose').addEventListener('click', closeSet);
 $('setSheet').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeSet(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('setSheet').hidden && guardEl.hidden) closeSet(); });
 new ResizeObserver(() => { mainSvg = ''; if (!$('v-foco').hidden) renderFocus(); }).observe($('fClock'));
-$('fProject').addEventListener('change', () => { if (inProgress()) guard('project'); else resetFocus(); });
+$('fProject').addEventListener('change', () => { if (inProgress()) guard('project'); else resetFocus(); renderTaskOpts(); });
 /* Modo estricto: si sales más de 60 s mientras trabajas, al volver te pregunta qué hacer con el árbol */
 const GRACE = 60; let hiddenAt = 0, awayExempt = false;
 const markSeen = () => { try { localStorage.setItem('bp-seen', String(Date.now())); } catch (e) {} };
@@ -956,12 +969,17 @@ function renderAreas(){
       row.append(dot, nameInput(p.name, 'Nombre del proyecto', false, (v) => { p.name = v.trim() || 'Proyecto'; renamed(); }), sel, Object.assign(document.createElement('span'), { className: 't2 cnt', textContent: plural(pn, 'árbol', 'árboles') }));
       if (!pn && a.projects.length > 1) { const del = Object.assign(document.createElement('button'), { type: 'button', className: 'xbtn', textContent: '×', title: 'Borrar proyecto vacío' }); del.setAttribute('aria-label', 'Borrar el proyecto ' + p.name);
         del.addEventListener('click', () => { a.projects = a.projects.filter(x => x !== p); structuralChange(); }); row.append(del); } else row.append(document.createElement('span'));
-      list.appendChild(row); });
+      list.appendChild(row);
+      const tk = el('div', 'tchips');
+      p.tasks.forEach(t => { const n = ST.trees.filter(r => r.pid === p.id && taskOfRec(r) === t).length, parent = t.after && p.tasks.find(x => x.id === t.after);
+        const b = el('button', 'tchip'); b.type = 'button'; b.append(el('span', null, t.name), el('small', null, (parent ? '↳ ' + parent.name + ' · ' : '') + plural(n, 'árbol', 'árboles'))); b.addEventListener('click', () => openTaskEditor(p.id, t.id)); tk.append(b); });
+      const addT = el('button', 'tchip add', '+ Tarea'); addT.type = 'button'; addT.addEventListener('click', () => openTaskEditor(p.id, null)); tk.append(addT);
+      list.appendChild(tk); });
     const add = Object.assign(document.createElement('button'), { type: 'button', className: 'btn', textContent: '+ Añadir proyecto' }); add.style.alignSelf = 'flex-start';
-    add.addEventListener('click', () => { a.projects.push({ id: newId('p-'), name: 'Nuevo proyecto', species: 'manzano', trees: [] }); structuralChange(); });
+    add.addEventListener('click', () => { a.projects.push({ id: newId('p-'), name: 'Nuevo proyecto', species: 'manzano', trees: [], tasks: [] }); structuralChange(); });
     card.append(head, lbl, sw, plbl, list, add); return card; });
   const addArea = Object.assign(document.createElement('button'), { type: 'button', className: 'btn primary', textContent: '+ Añadir área' }); addArea.style.alignSelf = 'flex-start';
-  addArea.addEventListener('click', () => { DATA.push({ id: newId('a-'), name: 'Nueva área', color: PRESETS[DATA.length % PRESETS.length], projects: [{ id: newId('p-'), name: 'General', species: 'olivo', trees: [] }] }); structuralChange(); });
+  addArea.addEventListener('click', () => { DATA.push({ id: newId('a-'), name: 'Nueva área', color: PRESETS[DATA.length % PRESETS.length], projects: [{ id: newId('p-'), name: 'General', species: 'olivo', trees: [], tasks: [] }] }); structuralChange(); });
   $('areaList').replaceChildren(...cards, addArea); }
 
 /* ================= Estado, guardado local y sincronización ================= */
@@ -973,15 +991,36 @@ let LOCAL_KEY = 'bp-local-v1:guest';
 const sync = { mode: 'local', refs: null, uploaded: false, unsubs: [], uid: null };
 const canon = (v) => Array.isArray(v) ? v.map(canon) : v && typeof v === 'object' ? Object.keys(v).sort().reduce((o, k) => (o[k] = canon(v[k]), o), {}) : v;
 const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
-function loadLocal(){ const d = store.get(LOCAL_KEY, null); if (d && typeof d === 'object') { if (Array.isArray(d.areas) && d.areas.length) ST.areas = d.areas; if (Array.isArray(d.trees)) ST.trees = d.trees; if (d.prefs && typeof d.prefs === 'object') ST.prefs = d.prefs; if (Array.isArray(d.sessions)) ST.sessions = d.sessions; } }
-function saveLocal(){ const k = keepFrom(); ST.sessions = ST.sessions.filter(x => x.end >= k); store.set(LOCAL_KEY, { areas: ST.areas, trees: ST.trees, sessions: ST.sessions, prefs: ST.prefs }); }
-const structOut = () => DATA.map(a => ({ id: a.id, name: a.name, color: a.color, projects: a.projects.map(p => ({ id: p.id, name: p.name, species: p.species })) }));
-function makeWriter(getRef, delay){ let timer = 0, inflight = false, pending = null;
+/* Árboles y sesiones creados o editados aquí que la nube aún no ha confirmado. Se guardan en el dispositivo y se
+   reenvían al conectar, así un árbol plantado al abrir la app (el pomodoro terminó con ella cerrada) no se pierde. */
+const PEND = { trees: new Map(), sess: new Map() }; let pendSeq = 0;
+function loadLocal(){ PEND.trees.clear(); PEND.sess.clear(); const d = store.get(LOCAL_KEY, null); if (d && typeof d === 'object') { if (Array.isArray(d.areas) && d.areas.length) ST.areas = d.areas; if (Array.isArray(d.trees)) ST.trees = d.trees; if (d.prefs && typeof d.prefs === 'object') ST.prefs = d.prefs; if (Array.isArray(d.sessions)) ST.sessions = d.sessions;
+  if (d.pend && typeof d.pend === 'object') ['trees', 'sess'].forEach(k => (Array.isArray(d.pend[k]) ? d.pend[k] : []).forEach(id => typeof id === 'string' && PEND[k].set(id, 0))); } }
+function saveLocal(){ const k = keepFrom(); ST.sessions = ST.sessions.filter(x => x.end >= k); store.set(LOCAL_KEY, { areas: ST.areas, trees: ST.trees, sessions: ST.sessions, prefs: ST.prefs, pend: { trees: [...PEND.trees.keys()], sess: [...PEND.sess.keys()] } }); }
+const recsOf = (kind) => kind === 'trees' ? ST.trees : ST.sessions;
+function pushRec(kind, rec){ const n = ++pendSeq; PEND[kind].set(rec.id, n); saveLocal(); if (sync.mode !== 'cloud' || !sync.refs) return;
+  const done = () => { if (PEND[kind].get(rec.id) === n) { PEND[kind].delete(rec.id); saveLocal(); } };
+  (kind === 'trees' ? sync.refs.treesCol : sync.refs.sessCol).doc(rec.id).set(rec).then(done, (e) => { if (!(e && e.code === 'unavailable')) done(); onDbError(e); }); }
+/* Une lo que llega de la nube con lo pendiente de este dispositivo (lo local gana hasta que se confirme) */
+function withPending(kind, recs){ if (!PEND[kind].size) return recs; const by = new Map(recs.map(r => [r.id, r]));
+  PEND[kind].forEach((_, id) => { const r = recsOf(kind).find(x => x.id === id); if (r) by.set(id, r); }); return [...by.values()]; }
+const structOut = () => DATA.map(a => ({ id: a.id, name: a.name, color: a.color, projects: a.projects.map(p => ({ id: p.id, name: p.name, species: p.species, tasks: (p.tasks || []).map(t => t.after ? { id: t.id, name: t.name, after: t.after } : { id: t.id, name: t.name }) })) }));
+/* Un cambio local queda marcado como "sin confirmar" (también en el almacenamiento del dispositivo) hasta que la nube
+   lo acepta. Así, si la app se cierra o recarga antes, se reenvía al volver y la copia vieja de la nube no lo pisa. */
+const dirtyKey = (name) => LOCAL_KEY + ':dirty:' + name;
+const isDirty = (name) => { try { return localStorage.getItem(dirtyKey(name)) === '1'; } catch (e) { return false; } };
+const setDirty = (name, on) => { try { on ? localStorage.setItem(dirtyKey(name), '1') : localStorage.removeItem(dirtyKey(name)); } catch (e) {} };
+function makeWriter(name, getRef, delay){ let timer = 0, inflight = false, pending = null;
   const flush = async () => { if (inflight || !pending || !sync.refs) return; const body = pending; pending = null; inflight = true;
-    try { await getRef().set(body); } catch (e) { if (e && e.code === 'unavailable') { pending = pending || body; setTimeout(flush, 1500 + Math.random()*1500); } else onDbError(e); }
+    try { await getRef().set(body); if (!pending) setDirty(name, false); }
+    catch (e) { if (e && e.code === 'unavailable') { pending = pending || body; setTimeout(flush, 1500 + Math.random()*1500); } else { setDirty(name, false); onDbError(e); } }
     inflight = false; if (pending) flush(); };
-  return (body) => { pending = body; clearTimeout(timer); timer = setTimeout(flush, delay); }; }
-const writeForest = makeWriter(() => sync.refs.forestRef, 700), writePrefs = makeWriter(() => sync.refs.prefsRef, 900);
+  const w = (body) => { pending = body; setDirty(name, true); clearTimeout(timer); timer = setTimeout(() => { timer = 0; flush(); }, delay); };
+  w.flush = () => { clearTimeout(timer); timer = 0; flush(); }; w.busy = () => !!timer || !!pending || inflight || isDirty(name); w.dirty = () => isDirty(name); return w; }
+const writeForest = makeWriter('forest', () => sync.refs.forestRef, 400), writePrefs = makeWriter('prefs', () => sync.refs.prefsRef, 400);
+/* Al salir de la app (o cambiar a otra), envía ya los cambios pendientes para que no se pierdan */
+const flushWrites = () => { try { writeForest.flush(); writePrefs.flush(); } catch (e) {} };
+addEventListener('pagehide', flushWrites); document.addEventListener('visibilitychange', () => { if (document.hidden) flushWrites(); });
 function saveStructure(){ ST.areas = structOut(); saveLocal(); if (sync.mode === 'cloud') writeForest({ v: 1, areas: ST.areas }); }
 const curPrefs = () => ({ theme, clock: { ...CK }, strict: F.strict, work: F.work, rest: F.rest, cycles: F.cycles, goal: F.goal, google: !!G.on, music: M.cur || null, island: ISL.mode });
 function savePrefs(){ const p = curPrefs(); if (same(p, ST.prefs)) return; ST.prefs = p; saveLocal(); if (sync.mode === 'cloud') writePrefs(p); }
@@ -990,13 +1029,12 @@ function addSession(min, end, partial){ if (!(min >= 1)) return; const p = allPr
   const rec = { id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), pid: p ? p.id : '', task: ($('fTask').value.trim() || 'Tarea sin nombre').slice(0, 80), start: Math.round(end - min*60000), end: Math.round(end), min: Math.round(min*10)/10 };
   if (partial) rec.partial = true;
   ST.sessions = ST.sessions.concat(rec); saveLocal(); renderHoy(); if (!$('v-progreso').hidden) renderStats();
-  if (sync.mode === 'cloud' && sync.refs) sync.refs.sessCol.doc(rec.id).set(rec).catch(onDbError); }
+  pushRec('sess', rec); }
 function updateTreeRecord(id, patch){ const old = ST.trees.find(r => r.id === id); if (!old) return; const rec = { ...old, ...patch };
   Object.keys(rec).forEach(k => { if (rec[k] === undefined || rec[k] === '') delete rec[k]; });
-  ST.trees = ST.trees.map(r => r.id === id ? rec : r); saveLocal(); if (sync.mode === 'cloud' && sync.refs) sync.refs.treesCol.doc(id).set(rec).catch(onDbError); }
-function removeTreeRecord(id){ ST.trees = ST.trees.filter(r => r.id !== id); saveLocal(); refreshAll(); if (sync.mode === 'cloud' && sync.refs) sync.refs.treesCol.doc(id).delete().catch(onDbError); }
-function addTreeRecord(rec){ ST.trees = ST.trees.concat(rec); ST.demo = false; saveLocal(); refreshAll();
-  if (sync.mode === 'cloud') sync.refs.treesCol.doc(rec.id).set(rec).catch(onDbError); }
+  ST.trees = ST.trees.map(r => r.id === id ? rec : r); pushRec('trees', rec); }
+function removeTreeRecord(id){ ST.trees = ST.trees.filter(r => r.id !== id); PEND.trees.delete(id); saveLocal(); refreshAll(); if (sync.mode === 'cloud' && sync.refs) sync.refs.treesCol.doc(id).delete().catch(onDbError); }
+function addTreeRecord(rec){ ST.trees = ST.trees.concat(rec); ST.demo = false; pushRec('trees', rec); refreshAll(); }
 function applyPrefsValues(){ const p = ST.prefs || {};
   if (p.clock && typeof p.clock === 'object') Object.assign(CK, p.clock); if (!FACES[CK.face]) CK.face = 'digital';
   G.on = !!p.google; if (['off', 'rest', 'all'].includes(p.island)) ISL.mode = p.island; if (Number.isFinite(p.goal)) F.goal = p.goal; M.cur = p.music && (p.music.list || p.music.v) ? p.music : null;
@@ -1020,16 +1058,22 @@ let forestDirty = true, demoCache = null;
 const currentRecs = () => ST.trees.length ? ST.trees : ST.demo ? (demoCache || (demoCache = demoRecs())) : [];
 /* El bosque 3D es lo más pesado: solo se reconstruye cuando la pestaña Bosque está a la vista */
 function rebuild3D(){ forestDirty = false; syncTrees(currentRecs()); rebuildForest(); if (layoutSig() !== surroundSig) buildSurround(); }
+function ensureTasksFromTrees(){ let changed = false;
+  ST.trees.forEach(r => { const p = allProjects.find(x => x.id === r.pid); if (!p || taskOfRec(r) || !String(r.task || '').trim()) return; p.tasks.push({ id: r.tid || newId('k-'), name: String(r.task).slice(0, 80), after: '' }); changed = true; });
+  if (changed) saveStructure(); }
+function ensureTask(p, name, after){ const t = p.tasks.find(x => normTask(x.name) === normTask(name)); if (t) return t.id;
+  const nt = { id: newId('k-'), name: name.slice(0, 80), after: after && p.tasks.some(x => x.id === after) ? after : '' }; p.tasks.push(nt); saveStructure(); renderTaskOpts(); return nt.id; }
 function refreshAll(){
+  ensureTasksFromTrees();
   if (!$('v-bosque').hidden) rebuild3D(); else forestDirty = true;
   updateStats(); renderAreaChips(); renderHoy(); updateEmpty(); if (!$('v-areas').hidden) renderAreas(); renderFocus(); }
 let refreshT = 0, structDirty = false;
 function setStructure(areas){
-  DATA = areas.map(a => ({ id: a.id, name: a.name, color: a.color, cells: [], projMats: [], projects: (a.projects || []).map(p => ({ id: p.id, name: p.name, species: SPECIES[p.species] ? p.species : 'manzano', trees: [] })) }));
+  DATA = areas.map(a => ({ id: a.id, name: a.name, color: a.color, cells: [], projMats: [], projects: (a.projects || []).map(p => ({ id: p.id, name: p.name, species: SPECIES[p.species] ? p.species : 'manzano', trees: [], tasks: (p.tasks || []).filter(t => t && t.id && t.name).map(t => ({ id: t.id, name: String(t.name).slice(0, 80), after: t.after || '' })) })) }));
   DATA.forEach(a => a.projects.forEach(p => { p.area = a; [p.fruit, p.fruitName] = FRUITS[p.species]; }));
   allProjects = DATA.flatMap(a => a.projects);
   if (state.area) state.area = DATA.find(a => a.id === state.area.id) || null; if (state.project) state.project = allProjects.find(p => p.id === state.project.id) || null;
-  demoCache = null; makeLabels(); renderProjectSelect(); }
+  demoCache = null; makeLabels(); renderProjectSelect(); renderTaskOpts(); }
 function scheduleRefresh(structChanged){ structDirty = structDirty || structChanged; clearTimeout(refreshT);
   refreshT = setTimeout(() => { if (structDirty) setStructure(ST.areas && ST.areas.length ? ST.areas : DEFAULT_AREAS); structDirty = false; refreshAll(); }, 40); }
 
@@ -1048,25 +1092,28 @@ function startCloud(uid){
   const base = cloud.userSpace(uid), forestRef = base.doc('forest'), prefsRef = base.doc('prefs'), treesCol = forestRef.collection('trees');
   const sessCol = base.doc('stats').collection('sessions');
   sync.refs = { forestRef, prefsRef, treesCol, sessCol }; sync.mode = 'cloud'; sync.uploaded = false; let sessUploaded = false;
+  if (writeForest.dirty() && Array.isArray(ST.areas) && ST.areas.length) writeForest({ v: 1, areas: ST.areas });
+  ['trees', 'sess'].forEach(k => [...PEND[k].keys()].forEach(id => { const r = recsOf(k).find(x => x.id === id); if (r) pushRec(k, r); else PEND[k].delete(id); }));
+  if (writePrefs.dirty() && ST.prefs && Object.keys(ST.prefs).length) writePrefs(ST.prefs);
   const got = { forest: false, prefs: false, trees: false }; const timer = setTimeout(() => { if (!(got.forest && got.prefs && got.trees)) setSyncState('slow'); }, 10000);
   const settle = (k, snap) => { if (snap.metadata.fromCache) return; got[k] = true; if (got.forest && got.prefs && got.trees) { clearTimeout(timer); setSyncState('ok'); } };
   const fail = (e) => { clearTimeout(timer); onDbError(e); };
   sync.unsubs.push(forestRef.onSnapshot((snap) => {
-    if (snap.exists) { const d = snap.data(); if (Array.isArray(d.areas) && d.areas.length && !same(d.areas, ST.areas)) { ST.areas = d.areas; saveLocal(); scheduleRefresh(true); } }
+    if (snap.exists) { const d = snap.data(); if (!writeForest.busy() && Array.isArray(d.areas) && d.areas.length && !same(d.areas, ST.areas)) { ST.areas = d.areas; saveLocal(); scheduleRefresh(true); } }
     else if (!snap.metadata.fromCache) { if (!ST.areas) ST.areas = structOut(); writeForest({ v: 1, areas: ST.areas }); }
     settle('forest', snap); }, fail));
   sync.unsubs.push(prefsRef.onSnapshot((snap) => {
-    if (snap.exists) { const d = snap.data(); if (!same(d, ST.prefs)) { ST.prefs = { ...d }; saveLocal(); applyPrefs(); } }
+    if (snap.exists) { const d = snap.data(); if (!writePrefs.busy() && !same(d, ST.prefs)) { ST.prefs = { ...d }; saveLocal(); applyPrefs(); } }
     else if (!snap.metadata.fromCache) { ST.prefs = curPrefs(); saveLocal(); writePrefs(ST.prefs); }
     settle('prefs', snap); }, fail));
   sync.unsubs.push(treesCol.onSnapshot((snap) => {
-    const recs = snap.docs.map(d => ({ ...d.data(), id: d.id })).filter(r => r && r.pid);
+    const recs = withPending('trees', snap.docs.map(d => ({ ...d.data(), id: d.id })).filter(r => r && r.pid));
     if (!snap.metadata.fromCache && !sync.uploaded) { sync.uploaded = true; const have = new Set(recs.map(r => r.id));
       ST.trees.filter(r => !have.has(r.id) && !r.demo).forEach(r => { recs.push(r); treesCol.doc(r.id).set(r).catch(onDbError); }); }
     if (!same(recs.map(r => r.id).sort(), ST.trees.map(r => r.id).sort()) || recs.some(r => !same(r, ST.trees.find(x => x.id === r.id)))) { ST.trees = recs; saveLocal(); scheduleRefresh(false); }
     settle('trees', snap); }, fail));
   sync.unsubs.push(sessCol.where('end', '>=', keepFrom()).onSnapshot((snap) => {
-    const recs = snap.docs.map(d => ({ ...d.data(), id: d.id })).filter(r => r && r.end);
+    const recs = withPending('sess', snap.docs.map(d => ({ ...d.data(), id: d.id })).filter(r => r && r.end));
     if (!snap.metadata.fromCache && !sessUploaded) { sessUploaded = true; const have = new Set(recs.map(r => r.id));
       ST.sessions.filter(r => !have.has(r.id)).forEach(r => { recs.push(r); sessCol.doc(r.id).set(r).catch(onDbError); }); }
     if (!same(recs.map(r => r.id).sort(), ST.sessions.map(r => r.id).sort())) { ST.sessions = recs; saveLocal(); renderHoy(); if (!$('v-progreso').hidden) renderStats(); } }, fail));
@@ -1195,6 +1242,31 @@ function renderStats(){
   $('stForest').replaceChildren(...[[String(alive.length - young), 'árboles adultos'], [String(young), 'árboles jóvenes'], [String(dead), 'árboles secos'], [fmtMin(totalMin), `de foco (${KEEP_DAYS} días)`]].map(([a, b]) => { const d = el('div', 'stfact'); d.append(el('b', null, a), el('span', null, b)); return d; }));
   loadWeekEvents(); }
 
+/* ================= Tareas: crear, renombrar, «complementa a», borrar ================= */
+const TK = { pid: null, id: null, confirmDel: false };
+const descendants = (p, id) => { const out = new Set([id]); let grew = true; while (grew) { grew = false; p.tasks.forEach(t => { if (t.after && out.has(t.after) && !out.has(t.id)) { out.add(t.id); grew = true; } }); } return out; };
+function openTaskEditor(pid, id){ const p = allProjects.find(x => x.id === pid); if (!p) return; const t = id ? p.tasks.find(x => x.id === id) : null; TK.pid = pid; TK.id = id; TK.confirmDel = false;
+  $('kTitle').textContent = t ? 'Tarea' : 'Nueva tarea'; $('kProj').textContent = `${p.area.name} · ${p.name}`; $('kName').value = t ? t.name : '';
+  const blocked = t ? descendants(p, t.id) : new Set();
+  $('kAfter').replaceChildren(Object.assign(document.createElement('option'), { value: '', textContent: 'Ninguna (tarea independiente)' }), ...p.tasks.filter(x => !blocked.has(x.id)).map(x => Object.assign(document.createElement('option'), { value: x.id, textContent: x.name })));
+  $('kAfter').value = t && t.after ? t.after : '';
+  const n = t ? ST.trees.filter(r => r.pid === pid && taskOfRec(r) === t).length : 0; $('kInfo').textContent = t ? plural(n, 'árbol', 'árboles') + ' en esta tarea.' : '';
+  $('kDel').hidden = !t || n > 0; $('kDel').textContent = 'Borrar tarea'; $('kFocus').hidden = !t; $('taskDlg').hidden = false; $('kName').focus(); }
+$('kSave').addEventListener('click', () => { const p = allProjects.find(x => x.id === TK.pid); if (!p) return; const name = $('kName').value.trim().slice(0, 80); if (!name) { $('kName').focus(); return; }
+  const after = $('kAfter').value;
+  if (TK.id) { const t = p.tasks.find(x => x.id === TK.id); const old = t.name; t.name = name; t.after = after;
+    ST.trees.filter(r => r.pid === p.id && (r.tid === t.id || (!r.tid && normTask(r.task) === normTask(old)))).forEach(r => updateTreeRecord(r.id, { tid: t.id, task: name })); }
+  else if (!p.tasks.some(x => normTask(x.name) === normTask(name))) p.tasks.push({ id: newId('k-'), name, after });
+  saveStructure(); $('taskDlg').hidden = true; refreshAll(); renderTaskOpts(); });
+$('kFocus').addEventListener('click', () => { const p = allProjects.find(x => x.id === TK.pid), t = p && p.tasks.find(x => x.id === TK.id); if (!t) return;
+  if (inProgress()) { toast('Ya tienes un árbol creciendo: termínalo o suéltalo primero.'); return; }
+  $('taskDlg').hidden = true; $('fProject').value = p.id; $('fTask').value = t.name; resetFocus(); renderTaskOpts(); location.hash = '#foco'; route(); toast(`Pulsa Iniciar para enfocarte en «${t.name}».`); });
+$('kDel').addEventListener('click', () => { if (!TK.confirmDel) { TK.confirmDel = true; $('kDel').textContent = '¿Seguro? Toca otra vez'; return; }
+  const p = allProjects.find(x => x.id === TK.pid); if (!p) return; p.tasks.forEach(x => { if (x.after === TK.id) x.after = ''; }); p.tasks = p.tasks.filter(x => x.id !== TK.id);
+  saveStructure(); $('taskDlg').hidden = true; refreshAll(); renderTaskOpts(); });
+$('kClose').addEventListener('click', () => { $('taskDlg').hidden = true; });
+$('taskDlg').addEventListener('click', (e) => { if (e.target === e.currentTarget) $('taskDlg').hidden = true; });
+
 /* ================= Árboles: nota y carita al terminar, editar, leer la nota, lista ================= */
 const MOODS = [['🤩', 'Increíble'], ['😊', 'Bien'], ['🙂', 'Normal'], ['😐', 'Regular'], ['😕', 'Difícil'], ['😫', 'Agotador']];
 function moodPicker(box, cur, onPick){ box.replaceChildren(...MOODS.map(([e, label]) => { const b = el('button', 'mood', e); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label);
@@ -1216,14 +1288,21 @@ $('dSkip').addEventListener('click', () => { const id = DN.id; $('doneDlg').hidd
 const TE = { id: null, mood: '', confirmDel: false };
 function openTreeEditor(id){ const r = recById(id); if (!r) return; TE.id = id; TE.mood = r.mood || ''; TE.confirmDel = false; $('tDel').textContent = 'Borrar árbol';
   const n = ST.trees.filter(x => gkeyOf(x) === gkeyOf(r)).length;
-  $('tMeta').textContent = `${treeState(r)} · ${nf(1).format(r.hours || 0)} h de foco · ${fmtDate(r.at)}` + (n > 1 ? ` · ${n} árboles en esta tarea` : '');
-  $('tTask').value = r.task; $('tNote').value = r.note || '';
+  $('tMeta').textContent = `${treeState(r)} · ${nf(1).format(r.hours || 0)} h de foco · ${fmtDate(r.at)}` + (n > 1 ? ` · unido por raíces a ${plural(n - 1, 'árbol', 'árboles')}` : '');
+  $('tNote').value = r.note || '';
   $('tProj').replaceChildren(...DATA.map(a => { const og = document.createElement('optgroup'); og.label = a.name; og.append(...a.projects.map(p => Object.assign(document.createElement('option'), { value: p.id, textContent: p.name }))); return og; }));
-  $('tProj').value = r.pid; $('tGroupHint').hidden = n < 2; $('tGroupHint').textContent = `El nombre y el proyecto se cambian en los ${n} árboles de esta tarea.`;
+  $('tProj').value = r.pid; fillTreeTasks(r.pid, (taskOfRec(r) || {}).id); $('tGroupHint').hidden = true;
   moodPicker($('tMoods'), TE.mood, (v) => { TE.mood = v; }); $('treeDlg').hidden = false; }
-$('tSave').addEventListener('click', () => { const r = recById(TE.id); if (!r) return; const task = $('tTask').value.trim().slice(0, 80) || r.task, pid = $('tProj').value || r.pid;
-  if (task !== r.task || pid !== r.pid) { const g = gkeyOf(r); ST.trees.filter(x => gkeyOf(x) === g).forEach(x => updateTreeRecord(x.id, { task, pid })); }
-  updateTreeRecord(TE.id, { note: $('tNote').value.trim().slice(0, 500), mood: TE.mood }); refreshAll(); $('treeDlg').hidden = true; toast('Árbol actualizado.'); if (!$('treesDlg').hidden) renderTreesList(); });
+function fillTreeTasks(pid, tid){ const p = allProjects.find(x => x.id === pid), tasks = p ? p.tasks : [];
+  $('tTaskSel').replaceChildren(...tasks.map(t => Object.assign(document.createElement('option'), { value: t.id, textContent: t.name })), Object.assign(document.createElement('option'), { value: '__new', textContent: '+ Nueva tarea…' }));
+  $('tTaskSel').value = tid && tasks.some(t => t.id === tid) ? tid : (tasks[0] ? tasks[0].id : '__new'); $('tTask').hidden = $('tTaskSel').value !== '__new'; $('tTask').value = ''; }
+$('tProj').addEventListener('change', () => fillTreeTasks($('tProj').value, null));
+$('tTaskSel').addEventListener('change', () => { $('tTask').hidden = $('tTaskSel').value !== '__new'; if (!$('tTask').hidden) $('tTask').focus(); });
+$('tSave').addEventListener('click', () => { const r = recById(TE.id); if (!r) return; const pid = $('tProj').value || r.pid, p = allProjects.find(x => x.id === pid);
+  let tid = $('tTaskSel').value, task = r.task;
+  if (p) { if (tid === '__new') { const nm = $('tTask').value.trim().slice(0, 80); if (!nm) { $('tTask').focus(); return; } tid = ensureTask(p, nm, ''); }
+    const t = p.tasks.find(x => x.id === tid); if (t) task = t.name; }
+  updateTreeRecord(TE.id, { pid, tid, task, note: $('tNote').value.trim().slice(0, 500), mood: TE.mood }); refreshAll(); $('treeDlg').hidden = true; toast('Árbol actualizado.'); if (!$('treesDlg').hidden) renderTreesList(); });
 $('tCont').addEventListener('click', () => { const r = recById(TE.id); if (!r) return; if (inProgress()) { toast('Ya tienes un árbol creciendo: termínalo o suéltalo primero.'); return; }
   $('treeDlg').hidden = true; $('treesDlg').hidden = true; $('fProject').value = r.pid; $('fTask').value = r.task; resetFocus(); location.hash = '#foco'; route();
   toast(`Listo: pulsa Iniciar para seguir con «${r.task}». El próximo árbol nacerá unido a este.`); });
@@ -1312,7 +1391,7 @@ $('gSignIn').addEventListener('click', async () => { $('gMsg').textContent = 'Ab
 $('signOutBtn').addEventListener('click', async () => {
   if (inProgress() && !confirmSignOut()) return;
   sync.unsubs.forEach(u => { try { u(); } catch (e) {} }); sync.unsubs = [];
-  try { localStorage.removeItem(LOCAL_KEY); } catch (e) {}
+  try { localStorage.removeItem(LOCAL_KEY); setDirty('forest', false); setDirty('prefs', false); } catch (e) {}
   gg.disconnect(); await cloud.signOutAndWipe(); location.hash = ''; location.reload(); });
 function confirmSignOut(){ toast('Termina o suelta el árbol que está creciendo antes de cerrar sesión.'); return false; }
 function enterAs(user){
